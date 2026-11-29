@@ -1,0 +1,51 @@
+# AGENTS.md
+
+expr-calc is an interactive REPL calculator written in TypeScript for Node.js
+26+. [README.md](README.md) describes its behavior and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) its architecture.
+
+## Always
+
+- Use American English.
+- Ask if anything is unclear or you need specifics.
+- Keep maintainability, abstraction and clarity in mind.
+
+## Workflow
+
+When writing code:
+
+1. Write the code, with tests for it.
+2. Lint and test the code (`npm run lint`, `npm test`) until it passes. Do not
+   modify previous tests (tests that existed before the current change); if one
+   seems wrong, ask.
+3. Update the documentation: `README.md` for behavior, `docs/ARCHITECTURE.md`
+   for the structure and design of the code.
+4. Run the formatter (`npm run format`).
+5. Provide a summary of the changes.
+
+Repeat that until the user is satisfied. After that, commit. Do not push.
+
+## Conventions
+
+- A tab is 4 spaces. Prettier does all formatting.
+- TypeScript runs in strict mode with extra checks (see `tsconfig.json`), and
+  ESLint uses typescript-eslint's strict, type-checked rules. Do not disable a
+  check without asking.
+- The code uses ES modules, and imports include the `.ts` extension. Import
+  from parent folders through the `#/` alias for `src/`, for example
+  `import { foo } from "#/foo.ts";`, not with `../`. Relative imports (`./`)
+  are for the same folder and below. The linter enforces this.
+- Only erasable TypeScript syntax is allowed (no `enum`, `namespace` or
+  parameter properties), because Node.js runs `src/` directly by stripping the
+  types. There is no build step.
+- Tests use Vitest and live next to the code they test: `src/foo.ts` is tested
+  by `src/foo.test.ts`. Import `describe`, `it`, `expect`, etc. from `vitest`.
+- `src/main.ts` is the entry point.
+
+## Behavior
+
+@README.md
+
+## Architecture
+
+@docs/ARCHITECTURE.md
