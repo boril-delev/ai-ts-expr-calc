@@ -8,7 +8,11 @@ expr-calc is an interactive REPL calculator written in TypeScript for Node.js
 
 - Use American English.
 - Ask if anything is unclear or you need specifics.
-- Keep maintainability, abstraction and clarity in mind.
+- Don't overcomplicate the program's behavior: implement what is needed now, and
+  leave a `TODO` comment for more general behavior that may be needed later.
+  **This does not apply to the architecture!**
+- Keep the architecture maintainable and easy to extend, with good abstractions,
+  even if that makes it more complex.
 
 ## Workflow
 
@@ -27,7 +31,9 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
 
 ## Conventions
 
-- A tab is 4 spaces. Prettier does all formatting.
+- A tab is 4 spaces. Prettier does all formatting. The cases of a `switch`
+  have the same indentation as the `switch`, which Prettier has no option for,
+  so a local plugin does it (`prettier-plugin-switch-case.js`).
 - TypeScript runs in strict mode with extra checks (see `tsconfig.json`), and
   ESLint uses typescript-eslint's strict, type-checked rules. Do not disable a
   check without asking.
@@ -38,8 +44,10 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
 - Only erasable TypeScript syntax is allowed (no `enum`, `namespace` or
   parameter properties), because Node.js runs `src/` directly by stripping the
   types. There is no build step.
-- Tests use Vitest and live next to the code they test: `src/foo.ts` is tested
-  by `src/foo.test.ts`. Import `describe`, `it`, `expect`, etc. from `vitest`.
+- Tests use Vitest and live in `tests/`, in the same folders as the code they
+  test: `src/foo/bar.ts` is tested by `tests/foo/bar.test.ts`. They import the
+  code through the `#/` alias. Import `describe`, `it`, `expect`, etc. from
+  `vitest`.
 - `src/main.ts` is the entry point.
 
 ## Behavior

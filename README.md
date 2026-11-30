@@ -49,14 +49,25 @@ The right side of `**` can still start with `+` or `-`: `2 ** -1` is `0.5`.
 
 ### Supported numbers
 
-A number is one or more digits, optionally followed by a `.` and one or more
-digits. For example, `7`, `3.14` and `00.0100` are numbers, but `.5` and `5.`
-are not.
+A number is one or more digits (`0` to `9`), optionally followed by a `.` and
+one or more digits. For example, `7`, `3.14` and `00.0100` are numbers, but
+`.5` and `5.` are not.
 
 - Leading and trailing `0`s are allowed
 - No sign: `+` and `-` are treated as operators
 - No other bases (such as hexadecimal or octal)
 - No exponents (such as `1e3`)
+- No numbers larger than the largest 64-bit floating-point number (about
+  1.8 × 10³⁰⁸)
+
+A number is rounded to the nearest 64-bit floating-point number, so `0.1` is
+not exact, and a number too small for one becomes `0`.
+
+### Whitespace
+
+Spaces and tabs can go between numbers, operators and parentheses, and are
+ignored. They can't go inside a number or a `**`: `1 2` and `2 * * 3` are
+errors. Other whitespace, such as a no-break space, is an error.
 
 ### Results
 
@@ -69,6 +80,11 @@ and `10 ** 21` prints `1e+21`. The exception is negative zero, which prints
 
 Invalid input, including an empty line, prints an error along with its
 position (the column where the error was found, counting from 1).
+
+Columns count Unicode code points, so `🙂` is one column, but `é` written as
+`e` and a combining accent is two. An error message shows a character that
+isn't visible on its own (such as a no-break space) by its code point, such as
+`U+00A0`.
 
 ## Usage
 
