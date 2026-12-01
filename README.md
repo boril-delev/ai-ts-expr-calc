@@ -76,6 +76,9 @@ prints `0.30000000000000004`, `1 / 0` prints `Infinity`, `0 / 0` prints `NaN`
 and `10 ** 21` prints `1e+21`. The exception is negative zero, which prints
 `-0` rather than `0`.
 
+A result too large for a 64-bit float is `Infinity`, so `10 ** 400` prints
+`Infinity`, even though a number that large is an error.
+
 ### Errors
 
 Invalid input, including an empty line, prints an error along with its

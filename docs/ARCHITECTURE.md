@@ -1,11 +1,14 @@
 # Architecture
 
-expr-calc turns a line of input into a result in stages. So far, the first two
-stages exist: scanning, which splits the line into tokens, and parsing, which
-turns the tokens into a syntax tree. The evaluator and the REPL come next.
+expr-calc turns a line of input into a result in stages: scanning, which splits
+the line into tokens, parsing, which turns the tokens into a syntax tree, and
+evaluating, which calculates the tree's value. A `Calculator` takes a line
+through all three. The REPL, which reads the lines and prints the results,
+comes next.
 
 ```text
-line → Source → Scanner → tokens → Parser → Expression → (evaluator, later)
+       ┌────────────────────── Calculator ───────────────────────┐
+line → Source → Scanner → tokens → Parser → Expression → Evaluator → number
                    └→ InputError ←───┘
                       (message + Position)
 ```
@@ -49,8 +52,13 @@ src/
 │       ├── infix-operator-parselet.ts   InfixOperatorParselet, for infix operators
 │       ├── number-parselet.ts           NumberParselet, for numbers
 │       └── prefix-operator-parselet.ts  PrefixOperatorParselet, for prefix operators
-└── syntax-tree/
-    └── expression.ts                    Expression, the parser's output
+├── syntax-tree/
+│   └── expression.ts                    Expression, the parser's output
+├── evaluating/
+│   ├── evaluator.ts                     Evaluator, which calculates an Expression
+│   └── operations.ts                    How each operator calculates its result
+└── calculator/
+    └── calculator.ts                    Calculator, which runs every stage on a line
 ```
 
 ## Syntax
@@ -197,9 +205,9 @@ rules follow from that:
   the right operand of `**` can still be negated: `2 ** -1` is `2 ** (-1)`.
 
 To add an operator, add its symbol to `SYMBOLS`, what it does to
-`UnaryOperator` or `BinaryOperator` in the syntax tree, and both its kind of
-token and what it does to a level of `OPERATOR_LEVELS` (and, later, how to
-calculate it to the evaluator).
+`UnaryOperator` or `BinaryOperator` in the syntax tree, both its kind of token
+and what it does to a level of `OPERATOR_LEVELS`, and how to calculate it to
+`OPERATIONS` in the evaluator.
 
 ### Parse errors
 
@@ -209,3 +217,41 @@ position of the token it found, such as `expected ")", but found "2"`.
 input". `describeTokenKind` shows an expected kind of token by the text of the
 symbol that makes it, which it looks up in `SYMBOLS`, so that the parser never
 contains a symbol's text.
+
+## Evaluating
+
+`Evaluator.evaluate` calculates the value of an `Expression` with a `switch` on
+the kind of node: a number is its value, and an operator applies its operation
+to the values of its operands. TypeScript checks that the `switch` handles
+every kind of node. The evaluator evaluates the left operand before the right,
+so that once evaluating can fail, the first error in the input is the one
+reported, as with the scanner and the parser.
+
+`evaluating/operations.ts` holds `OPERATIONS`: a function for each thing that
+an operator does, such as `"negate"` or `"add"`. They are records over
+`UnaryOperator` and `BinaryOperator`, so TypeScript rejects an operator without
+an operation. Like the parser with its grammar, the `Evaluator` takes its
+operations as an argument, which defaults to `OPERATIONS`, so that tests can
+give it others.
+
+The operations are JavaScript's arithmetic on 64-bit floats, which never
+throws: `1 / 0` is `Infinity`, `0 / 0` is `NaN`, and a result too large for a
+float, such as that of `10 ** 400`, is `Infinity`. So evaluating has no errors
+yet. Once it has some, the nodes of the syntax tree will need their positions
+in the input, for the `InputError`s.
+
+The evaluator is recursive, so a tree thousands of levels deep overflows the
+call stack and throws a `RangeError`, as thousands of nested parentheses do in
+the parser. The parser builds a chain of left-associative operators in a loop,
+though, so `1 + 1 + ... + 1` with thousands of terms parses, and then
+overflows the evaluator. Both are TODOs.
+
+## Calculator
+
+`Calculator.calculate` takes a line through every stage: it makes a `Source` of
+the line, a `Scanner` of the source and a `Parser` of the scanner, then has its
+`Evaluator` calculate the parser's tree. It passes on the stages'
+`InputError`s. The scanner and the parser hold their place in the line, so
+each line gets new ones, but the evaluator keeps nothing between lines, so one
+calculator can calculate any number of them. The REPL will use the calculator
+rather than the stages themselves.
