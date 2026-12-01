@@ -18,8 +18,14 @@ An interactive REPL that calculates the result of arithmetic expressions.
 -4
 > 1 / 0
 Infinity
+> 1 + $
+error at column 5: unexpected character "$"
 > quit
 ```
+
+`quit` can have spaces and tabs around it. Ctrl+D on an empty line and Ctrl+C
+end the REPL too, as does the end of piped input. In a terminal, the line can
+be edited, and ↑ and ↓ go through the earlier lines.
 
 ### Supported operations
 
@@ -82,7 +88,8 @@ A result too large for a 64-bit float is `Infinity`, so `10 ** 400` prints
 ### Errors
 
 Invalid input, including an empty line, prints an error along with its
-position (the column where the error was found, counting from 1).
+position (the column where the error was found, counting from 1), such as
+`error at column 5: unexpected character "$"` for `1 + $`.
 
 Columns count Unicode code points, so `🙂` is one column, but `é` written as
 `e` and a combining accent is two. An error message shows a character that

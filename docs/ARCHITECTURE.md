@@ -3,8 +3,7 @@
 expr-calc turns a line of input into a result in stages: scanning, which splits
 the line into tokens, parsing, which turns the tokens into a syntax tree, and
 evaluating, which calculates the tree's value. A `Calculator` takes a line
-through all three. The REPL, which reads the lines and prints the results,
-comes next.
+through all three, and the REPL reads the lines and prints their results.
 
 ```text
        ┌────────────────────── Calculator ───────────────────────┐
@@ -22,9 +21,10 @@ in `tests/`, such as `tests/scanning/cursor.test.ts` for
 
 ```text
 src/
-├── main.ts                              The entry point (a placeholder for now)
+├── main.ts                              The entry point, which runs the REPL
 ├── config/
 │   ├── operators.ts                     The operators, by level of precedence
+│   ├── repl.ts                          The REPL's prompt and commands
 │   └── syntax.ts                        Every character and text of the syntax
 ├── errors/
 │   ├── describe-code-point.ts           How an error message shows a code point
@@ -57,8 +57,13 @@ src/
 ├── evaluating/
 │   ├── evaluator.ts                     Evaluator, which calculates an Expression
 │   └── operations.ts                    How each operator calculates its result
-└── calculator/
-    └── calculator.ts                    Calculator, which runs every stage on a line
+├── calculator/
+│   └── calculator.ts                    Calculator, which runs every stage on a line
+└── repl/
+    ├── format-error.ts                  How the REPL prints an InputError
+    ├── format-result.ts                 How the REPL prints a result
+    ├── prompt-for-lines.ts              promptForLines, the loop that reads lines
+    └── repl.ts                          Repl, which handles each line
 ```
 
 ## Syntax
@@ -99,7 +104,7 @@ print both, such as `error at column 3: unexpected character "$"`. A message
 shows a code point with `describeCodePoint`: in quotes if it is visible, and
 otherwise by its value, such as `U+200B`. Any other error, such as the
 `RangeError` that `Source` and `Cursor` throw for an index outside the source,
-is a bug.
+is a bug, and ends the REPL with its stack trace.
 
 ## Scanning
 
@@ -253,5 +258,49 @@ the line, a `Scanner` of the source and a `Parser` of the scanner, then has its
 `Evaluator` calculate the parser's tree. It passes on the stages'
 `InputError`s. The scanner and the parser hold their place in the line, so
 each line gets new ones, but the evaluator keeps nothing between lines, so one
-calculator can calculate any number of them. The REPL will use the calculator
+calculator can calculate any number of them. The REPL uses the calculator
 rather than the stages themselves.
+
+## REPL
+
+`src/main.ts` runs a `Repl` on stdin and stdout. The REPL has two parts:
+
+- `promptForLines` is the loop: it writes the prompt, reads a line with
+  Node.js's `readline`, hands the line to a handler, and repeats until the
+  handler returns `"stop"` or the input ends. When the input ends, it writes a
+  newline, so that the shell's prompt starts on a line of its own. In a
+  terminal, `readline` also lets the user edit the line and go back through
+  earlier ones, and Ctrl+D (on an empty line) and Ctrl+C end the input.
+- `Repl` is the handler. If the line is a command, with any whitespace around
+  it, it runs the command. Otherwise, it has its `Calculator` calculate the
+  line, and prints the result with `formatResult`, or the `InputError` with
+  `formatError`. Results and errors go to the same output, so they stay in
+  order.
+
+`config/repl.ts` holds the prompt and the commands. `COMMANDS` maps the text of
+each command to what it does, as `SYMBOLS` does for symbols. To add a command,
+add its text to `COMMANDS`, and what it does to the `Repl`'s actions, where
+TypeScript rejects a command without an action.
+
+`promptForLines` handles each line in readline's `"line"` event, as soon as
+readline reads it, rather than with `for await (const line of lines)`. The
+async iterator lets readline read ahead: at the end of the input, readline
+closes even with lines still waiting, and prompting for them then throws.
+Handling each line in the event also gives each line of a paste its result
+right after it. readline still emits the lines that it had read when `quit`
+closed it, so `promptForLines` ignores them.
+
+An error other than an `InputError` is a bug. `promptForLines` closes
+readline, which restores the terminal's mode, and `Repl.run` rejects with the
+error, which ends the program with its stack trace.
+
+Once the REPL ends, `main.ts` destroys stdin. After `quit`, a stdin that hasn't
+ended, such as a pipe that another process keeps open, would otherwise keep
+the process running. It doesn't call `process.exit`, which could cut off
+output that is still being written to a pipe.
+
+The tests run the REPL on in-memory streams, which readline doesn't treat as a
+terminal: it doesn't echo the input, but still writes the prompts.
+`tests/main.test.ts` runs `src/main.ts` in a child process, with Node.js
+itself, so it also checks what Vitest doesn't: that Node.js runs the `.ts`
+files and resolves the `#/` imports.
