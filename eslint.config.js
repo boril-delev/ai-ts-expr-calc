@@ -38,6 +38,20 @@ export default defineConfig(
                     ],
                 },
             ],
+            "no-restricted-syntax": [
+                "error",
+                {
+                    selector: "ForStatement[test=null]",
+                    message:
+                        "Use `while (true)` rather than a `for` loop without a condition.",
+                },
+            ],
+            // Allows `while (true)`. ESLint's `no-constant-condition` still
+            // rejects the other constant loop conditions, such as `while (1)`.
+            "@typescript-eslint/no-unnecessary-condition": [
+                "error",
+                { allowConstantLoopConditions: "only-allowed-literals" },
+            ],
         },
     },
     {

@@ -37,6 +37,8 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
 - TypeScript runs in strict mode with extra checks (see `tsconfig.json`), and
   ESLint uses typescript-eslint's strict, type-checked rules. Do not disable a
   check without asking.
+- Write `while (true)` rather than `for (;;)` for a loop that ends only with a
+  `break` or `return`. The linter enforces this.
 - The code uses ES modules, and imports include the `.ts` extension. Import
   from parent folders through the `#/` alias for `src/`, for example
   `import { foo } from "#/foo.ts";`, not with `../`. Relative imports (`./`)
