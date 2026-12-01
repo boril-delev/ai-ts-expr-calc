@@ -1,12 +1,13 @@
 # Architecture
 
-expr-calc turns a line of input into a result in stages. So far, only the
-first stage, scanning, exists. The parser, the evaluator and the REPL come
-next.
+expr-calc turns a line of input into a result in stages. So far, the first two
+stages exist: scanning, which splits the line into tokens, and parsing, which
+turns the tokens into a syntax tree. The evaluator and the REPL come next.
 
 ```text
-line → Source → Scanner → tokens → (parser, later)
-                   └→ InputError (message + Position)
+line → Source → Scanner → tokens → Parser → Expression → (evaluator, later)
+                   └→ InputError ←───┘
+                      (message + Position)
 ```
 
 ## Folders
@@ -18,24 +19,38 @@ in `tests/`, such as `tests/scanning/cursor.test.ts` for
 
 ```text
 src/
-├── main.ts                     The entry point (a placeholder for now)
+├── main.ts                              The entry point (a placeholder for now)
 ├── config/
-│   └── syntax.ts               Every character and text of the syntax
+│   ├── operators.ts                     The operators, by level of precedence
+│   └── syntax.ts                        Every character and text of the syntax
 ├── errors/
-│   ├── describe-code-point.ts  How an error message shows a code point
-│   └── input-error.ts          InputError, an error in the input
+│   ├── describe-code-point.ts           How an error message shows a code point
+│   └── input-error.ts                   InputError, an error in the input
 ├── source/
-│   ├── position.ts             Position, a column in the input
-│   └── source.ts               Source, the input line as code points
-└── scanning/
-    ├── cursor.ts               Cursor, the scanners' place in a Source
-    ├── scanner.ts              Scanner, which splits a Source into tokens
-    ├── token.ts                Token, the scanner's output
-    └── token-scanners/
-        ├── token-scanner.ts    TokenScanner, which scans one kind of token
-        ├── end-scanner.ts      EndScanner, for the end of the input
-        ├── number-scanner.ts   NumberScanner, for numbers
-        └── symbol-scanner.ts   SymbolScanner, for operators and parentheses
+│   ├── position.ts                      Position, a column in the input
+│   └── source.ts                        Source, the input line as code points
+├── scanning/
+│   ├── cursor.ts                        Cursor, the scanners' place in a Source
+│   ├── scanner.ts                       Scanner, which splits a Source into tokens
+│   ├── token.ts                         Token, the scanner's output
+│   └── token-scanners/
+│       ├── token-scanner.ts             TokenScanner, which scans one kind of token
+│       ├── end-scanner.ts               EndScanner, for the end of the input
+│       ├── number-scanner.ts            NumberScanner, for numbers
+│       └── symbol-scanner.ts            SymbolScanner, for operators and parentheses
+├── parsing/
+│   ├── describe-token.ts                How an error message shows a token
+│   ├── grammar.ts                       Grammar, the parselets by kind of token
+│   ├── parser.ts                        Parser, which turns tokens into an Expression
+│   ├── token-stream.ts                  TokenStream, the parser's place in the tokens
+│   └── parselets/
+│       ├── parselet.ts                  PrefixParselet and InfixParselet
+│       ├── group-parselet.ts            GroupParselet, for parentheses
+│       ├── infix-operator-parselet.ts   InfixOperatorParselet, for infix operators
+│       ├── number-parselet.ts           NumberParselet, for numbers
+│       └── prefix-operator-parselet.ts  PrefixOperatorParselet, for prefix operators
+└── syntax-tree/
+    └── expression.ts                    Expression, the parser's output
 ```
 
 ## Syntax
@@ -48,8 +63,8 @@ there without changing the scanners. For example, adding `"×": "multiply"` to
 its part of the syntax as constructor arguments, which default to the config,
 so that tests can give it another syntax.
 
-Tokens are told apart by their kind, not their text: the parser will look for
-a `"power"` token rather than for `**`. So a symbol's text can change, and a
+Tokens are told apart by their kind, not their text: the parser looks for a
+`"power"` token rather than for `**`. So a symbol's text can change, and a
 symbol can get alternatives, without changing the parser.
 
 ## Code points
@@ -106,7 +121,91 @@ To add a kind of token, write a `TokenScanner` for it and add it to the
 `Token` is a discriminated union on `kind`. The kinds are string literals
 rather than an `enum` (Node.js only strips erasable syntax).
 
-The scanner is lazy: the parser will call `nextToken` whenever it needs
-another token, keeping one token of lookahead. So errors are found in the
-order they appear: in `1 + * $`, the parser will reject the `*` before the
-scanner ever reaches the `$`.
+The scanner is lazy: the parser calls `nextToken`, through its `TokenStream`,
+only when it needs another token, keeping one token of lookahead. So errors
+are found in the order they appear: in `1 + * $`, the parser rejects the `*`
+before the scanner ever reaches the `$`.
+
+## Syntax tree
+
+The parser's output is an `Expression`, a tree for the evaluator to calculate.
+Like `Token`, it is a discriminated union on `kind`:
+
+- `NumberExpression` holds a number's value.
+- `UnaryExpression` holds an operator and its operand, such as `-2`.
+- `BinaryExpression` holds an operator and its two operands, such as `1 + 2`.
+
+A node holds what its operator does, such as `"negate"` or `"add"`, rather
+than the kind of its token, because one kind of token can do different things:
+`-` is `"negate"` before an operand and `"subtract"` between two. Parentheses
+leave no node: they only shape the tree. The tree has its own folder because
+`config/operators.ts` and the evaluator use it too.
+
+## Parsing
+
+`Parser` is a Pratt parser. Its `Grammar` maps kinds of token to parselets,
+each of which parses one kind of construct, much as each token scanner scans
+one kind of token:
+
+- A `PrefixParselet` parses an expression that starts with its token:
+  `NumberParselet` parses a number, `GroupParselet` an expression in
+  parentheses, and `PrefixOperatorParselet` an operator such as the `-` of
+  `-2`, with its operand.
+- An `InfixParselet` parses the rest of an expression that continues with its
+  token after an operand: `InfixOperatorParselet` parses an operator such as
+  the `+` of `1 + 2`, with its right operand.
+
+`Parser.parseExpression(precedence)` parses an operand with the prefix
+parselet of the next token. Then, for as long as the next token has an infix
+parselet with a higher precedence than `precedence`, it hands that parselet
+the expression so far, as its left operand. The parselets call
+`parseExpression` back to parse their operands: at their operator's
+precedence, or at 0, which takes in every operator, for an expression in
+parentheses. `Parser.parse` parses the whole input at 0, then expects the end
+of the input.
+
+The parser and its parselets share a `TokenStream`, much as the token scanners
+share a `Cursor`. It holds the one token of lookahead, and `expect` consumes a
+token of a given kind or throws an `InputError`.
+
+To parse another kind of construct, such as a function call, write a parselet
+for it and add it to the grammar in `createGrammar`. Like the token scanners,
+`Parser` and `createGrammar` take their part of the syntax (the grammar and
+the levels of operators) as arguments, which default to the config, so that
+tests can give them another syntax.
+
+### Operators
+
+`config/operators.ts` lists the operators by level of precedence, from the
+highest to the lowest, as the README does. A level holds either prefix or
+infix operators, and maps the kind of token of each one to what it does: the
+`"minus"` kind does `"negate"` as a prefix operator and `"subtract"` as an
+infix one. `createGrammar` makes a parselet of each operator, and gives the
+levels precedences from the number of levels down to 1, so that the operators
+of a level bind more tightly than those of the levels after it: `**` gets 4,
+`+a` and `-a` get 3, `*` and `/` get 2, and `+` and `-` get 1. The README's
+rules follow from that:
+
+- An infix operator parses its right operand at its own precedence if it is
+  left-associative, so the operand stops at an operator of the same level:
+  `1 - 2 - 3` is `(1 - 2) - 3`. If it is right-associative, it parses it at
+  one less, so the operand takes such an operator in: `2 ** 3 ** 2` is
+  `2 ** (3 ** 2)`.
+- A prefix operator parses its operand at its own precedence, so `-2 ** 2` is
+  `-(2 ** 2)`, but `-2 * 3` is `(-2) * 3`.
+- Any operand can start with a prefix operator, whatever the precedence, so
+  the right operand of `**` can still be negated: `2 ** -1` is `2 ** (-1)`.
+
+To add an operator, add its symbol to `SYMBOLS`, what it does to
+`UnaryOperator` or `BinaryOperator` in the syntax tree, and both its kind of
+token and what it does to a level of `OPERATOR_LEVELS` (and, later, how to
+calculate it to the evaluator).
+
+### Parse errors
+
+A parse error says what the parser expected and what it found instead, at the
+position of the token it found, such as `expected ")", but found "2"`.
+`describeToken` shows the token by its text in quotes, or as "the end of the
+input". `describeTokenKind` shows an expected kind of token by the text of the
+symbol that makes it, which it looks up in `SYMBOLS`, so that the parser never
+contains a symbol's text.
