@@ -4,7 +4,6 @@ import type { SymbolToken } from "#/scanning/token.ts";
 import { Source } from "#/source/source.ts";
 import { SymbolScanner } from "#/scanning/token-scanners/symbol-scanner.ts";
 
-/** Scans `text` and returns the token and the index that the cursor moved to. */
 function scan(
     text: string,
     scanner = new SymbolScanner(),

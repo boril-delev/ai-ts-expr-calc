@@ -3,7 +3,6 @@ import type { Token } from "#/scanning/token.ts";
 import type { NumberExpression } from "#/syntax-tree/expression.ts";
 import type { PrefixParselet } from "./parselet.ts";
 
-/** Parses a number, such as `3.14`. */
 export class NumberParselet implements PrefixParselet {
     /**
      * @throws {Error} If `token` is not a number, which means that the grammar

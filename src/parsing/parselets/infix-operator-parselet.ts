@@ -7,24 +7,13 @@ import type {
 } from "#/syntax-tree/expression.ts";
 import type { InfixParselet } from "./parselet.ts";
 
-/**
- * Parses the rest of an expression that continues with an infix operator,
- * such as `+ 2` after the `1` of `1 + 2`.
- */
 export class InfixOperatorParselet implements InfixParselet {
     readonly precedence: number;
 
     readonly #operator: BinaryOperator;
 
-    /** The precedence that the right operand is parsed at. */
     readonly #rightPrecedence: number;
 
-    /**
-     * @param operator What the operator does.
-     * @param precedence How tightly the operator binds its operands, as a
-     *     positive integer.
-     * @param associativity How a chain of operators of this precedence groups.
-     */
     constructor(
         operator: BinaryOperator,
         precedence: number,

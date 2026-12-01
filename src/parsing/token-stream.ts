@@ -11,7 +11,6 @@ import { describeToken, describeTokenKind } from "./describe-token.ts";
 export class TokenStream {
     readonly #scanner: Scanner;
 
-    /** The next token, once it has been scanned and until it is consumed. */
     #lookahead: Token | undefined;
 
     constructor(scanner: Scanner) {
@@ -29,11 +28,7 @@ export class TokenStream {
         return this.#lookahead;
     }
 
-    /**
-     * Consumes and returns the next token.
-     *
-     * @throws {InputError} If the next token is invalid.
-     */
+    /** @throws {InputError} If the next token is invalid. */
     next(): Token {
         const token = this.peek();
         this.#lookahead = undefined;
@@ -41,8 +36,6 @@ export class TokenStream {
     }
 
     /**
-     * Consumes and returns the next token, which must be of `kind`.
-     *
      * @throws {InputError} If the next token is of another kind, or invalid.
      */
     expect(kind: TokenKind): Token {

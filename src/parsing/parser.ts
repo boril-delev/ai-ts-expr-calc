@@ -3,35 +3,25 @@ import type { Expression } from "#/syntax-tree/expression.ts";
 import { createGrammar, type Grammar } from "./grammar.ts";
 import { TokenStream } from "./token-stream.ts";
 
-/**
- * The grammar that a parser uses by default: numbers, expressions in
- * parentheses, and the operators of the config.
- */
 const GRAMMAR: Grammar = createGrammar();
 
 /**
- * Parses the tokens of an input into an expression.
- *
- * It is a Pratt parser: its grammar has a parselet for each kind of token
- * that can start an expression (a prefix parselet) or continue one after an
- * operand (an infix parselet). The parselets call `parseExpression` back to
- * parse their operands, at the precedence that their operators bind with.
+ * A Pratt parser: its grammar has a parselet for each kind of token that can
+ * start an expression (a prefix parselet) or continue one after an operand
+ * (an infix parselet). The parselets call `parseExpression` back to parse
+ * their operands, at the precedence that their operators bind with.
  */
 export class Parser {
-    /** The tokens of the input, which the parselets read too. */
     readonly tokens: TokenStream;
 
     readonly #grammar: Grammar;
 
-    /** @param grammar The parselets to use, by the kind of token they parse. */
     constructor(scanner: Scanner, grammar: Grammar = GRAMMAR) {
         this.tokens = new TokenStream(scanner);
         this.#grammar = grammar;
     }
 
     /**
-     * Parses the whole input as one expression.
-     *
      * @throws {InputError} If the input is not one valid expression. The
      *     parser is not meant to be used after that.
      */

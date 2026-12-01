@@ -5,12 +5,10 @@ import { Scanner } from "#/scanning/scanner.ts";
 import type { TokenKind } from "#/scanning/token.ts";
 import { Source } from "#/source/source.ts";
 
-/** Returns a token stream at the start of `text`. */
 function tokensOf(text: string): TokenStream {
     return new TokenStream(new Scanner(new Source(text)));
 }
 
-/** Calls `action` and returns the message and column of the error it throws. */
 function inputErrorOf(action: () => unknown): {
     message: string;
     column: number;

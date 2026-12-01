@@ -1,7 +1,6 @@
 import { SYMBOLS, type SymbolKind } from "#/config/syntax.ts";
 import type { Token, TokenKind } from "#/scanning/token.ts";
 
-/** How an error message shows the end of the input. */
 const END_OF_INPUT = "the end of the input";
 
 /**
@@ -17,7 +16,6 @@ export function describeToken(token: Token): string {
  * makes it, in quotes, such as `")"` for `"close-paren"`, or "a number" or
  * "the end of the input".
  *
- * @param symbols The kind of token that each symbol makes, by its text.
  * @throws {Error} If `kind` is a symbol's kind, but no symbol makes it.
  */
 export function describeTokenKind(
@@ -34,7 +32,6 @@ export function describeTokenKind(
     }
 }
 
-/** Returns the text of the first symbol that makes `kind`, in quotes. */
 // TODO: Show every symbol that makes `kind`, such as `"*" or "×"`, if a kind
 // ever has more than one.
 function describeSymbolKind(

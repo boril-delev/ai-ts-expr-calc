@@ -18,12 +18,10 @@ function scanAll(text: string): Token[] {
     return tokens;
 }
 
-/** Scans `text` and returns the kinds of its tokens. */
 function kinds(text: string): TokenKind[] {
     return scanAll(text).map((token) => token.kind);
 }
 
-/** Scans `text` and returns the message and column of the error it throws. */
 function scanError(text: string): { message: string; column: number } {
     try {
         scanAll(text);

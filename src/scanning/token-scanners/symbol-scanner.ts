@@ -4,17 +4,14 @@ import type { SymbolToken } from "#/scanning/token.ts";
 import type { TokenScanner } from "./token-scanner.ts";
 
 /**
- * Scans a symbol: an operator or a parenthesis. The longest symbol that
- * matches wins, so `**` is one symbol rather than two `*`.
+ * The longest symbol that matches wins, so `**` is one symbol rather than
+ * two `*`.
  */
 export class SymbolScanner implements TokenScanner {
-    /** The kind of token that each symbol makes, by the symbol's text. */
     readonly #kinds: ReadonlyMap<string, SymbolKind>;
 
-    /** The length of the longest symbol, in code points. */
     readonly #maxLength: number;
 
-    /** @param symbols The kind of token that each symbol makes, by its text. */
     constructor(symbols: Readonly<Record<string, SymbolKind>> = SYMBOLS) {
         this.#kinds = new Map(Object.entries(symbols));
         this.#maxLength = Math.max(

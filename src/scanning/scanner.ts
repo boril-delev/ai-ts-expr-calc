@@ -9,21 +9,17 @@ import { NumberScanner } from "./token-scanners/number-scanner.ts";
 import { SymbolScanner } from "./token-scanners/symbol-scanner.ts";
 import type { TokenScanner } from "./token-scanners/token-scanner.ts";
 
-/** The token scanners that a scanner uses by default, in the order it tries them. */
 const TOKEN_SCANNERS: readonly TokenScanner[] = [
     new NumberScanner(),
     new SymbolScanner(),
     new EndScanner(),
 ];
 
-/** The code points that a scanner skips between tokens. */
 const WHITESPACE_CODE_POINTS: ReadonlySet<string> = new Set(WHITESPACE);
 
 /**
- * Splits a source into tokens, from left to right.
- *
- * It skips whitespace, then asks its token scanners, in order, to scan the
- * next token. It scans lazily, one token per call to `nextToken`, so that the
+ * Skips whitespace, then asks its token scanners, in order, to scan the next
+ * token. It scans lazily, one token per call to `nextToken`, so that the
  * parser finds errors in the order they appear in the input.
  */
 export class Scanner {
@@ -69,7 +65,6 @@ export class Scanner {
     }
 }
 
-/** Whether `codePoint` is whitespace, which is skipped between tokens. */
 function isWhitespace(codePoint: string): boolean {
     return WHITESPACE_CODE_POINTS.has(codePoint);
 }

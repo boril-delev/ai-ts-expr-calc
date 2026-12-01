@@ -15,7 +15,6 @@ export class NumberScanner implements TokenScanner {
 
     readonly #decimalPoint: string;
 
-    /** Whether `codePoint` is a digit. */
     readonly #isDigit = (codePoint: string): boolean =>
         this.#asciiDigits.has(codePoint);
 

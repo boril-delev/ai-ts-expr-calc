@@ -1,4 +1,3 @@
-/** Letters, numbers, punctuation and symbols: code points visible on their own. */
 const VISIBLE = /^[\p{L}\p{N}\p{P}\p{S}]$/u;
 
 /**

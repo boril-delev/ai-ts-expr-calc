@@ -23,7 +23,6 @@ const GRAMMAR: Grammar = {
     ]),
 };
 
-/** Writes `expression` as an S-expression, such as `(add 1 (multiply 2 3))`. */
 function toSExpression(expression: Expression): string {
     switch (expression.kind) {
     case "number":
@@ -38,13 +37,11 @@ function toSExpression(expression: Expression): string {
     }
 }
 
-/** Parses `text` with `GRAMMAR` and writes the expression as an S-expression. */
 function parse(text: string): string {
     const parser = new Parser(new Scanner(new Source(text)), GRAMMAR);
     return toSExpression(parser.parse());
 }
 
-/** Parses `text` and returns the message and column of the error it throws. */
 function parseError(text: string): { message: string; column: number } {
     try {
         parse(text);

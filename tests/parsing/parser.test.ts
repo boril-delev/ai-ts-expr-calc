@@ -5,12 +5,10 @@ import { Scanner } from "#/scanning/scanner.ts";
 import { Source } from "#/source/source.ts";
 import type { Expression } from "#/syntax-tree/expression.ts";
 
-/** Returns a parser at the start of `text`, with the default grammar. */
 function parserOf(text: string): Parser {
     return new Parser(new Scanner(new Source(text)));
 }
 
-/** Writes `expression` as an S-expression, such as `(add 1 (multiply 2 3))`. */
 function toSExpression(expression: Expression): string {
     switch (expression.kind) {
     case "number":
@@ -25,12 +23,10 @@ function toSExpression(expression: Expression): string {
     }
 }
 
-/** Parses `text` and writes the expression as an S-expression. */
 function parse(text: string): string {
     return toSExpression(parserOf(text).parse());
 }
 
-/** Parses `text` and returns the message and column of the error it throws. */
 function parseError(text: string): { message: string; column: number } {
     try {
         parse(text);

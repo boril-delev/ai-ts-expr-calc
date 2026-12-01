@@ -39,6 +39,9 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
   check without asking.
 - Write `while (true)` rather than `for (;;)` for a loop that ends only with a
   `break` or `return`. The linter enforces this.
+- Don't add comments to identifiers that speak for themselves, such as
+  `type Associativity = "left" | "right"`. Comment only what the code doesn't
+  already say, such as a constraint, an edge case or the reason for a choice.
 - The code uses ES modules, and imports include the `.ts` extension. Import
   from parent folders through the `#/` alias for `src/`, for example
   `import { foo } from "#/foo.ts";`, not with `../`. Relative imports (`./`)

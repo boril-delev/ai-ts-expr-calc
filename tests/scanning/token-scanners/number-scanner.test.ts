@@ -5,7 +5,6 @@ import type { NumberToken } from "#/scanning/token.ts";
 import { Source } from "#/source/source.ts";
 import { NumberScanner } from "#/scanning/token-scanners/number-scanner.ts";
 
-/** Scans `text` and returns the token and the index that the cursor moved to. */
 function scan(
     text: string,
     scanner = new NumberScanner(),
@@ -15,7 +14,6 @@ function scan(
     return { token, index: cursor.index };
 }
 
-/** Scans `text` and returns the message and column of the error it throws. */
 function scanError(
     text: string,
     scanner = new NumberScanner(),

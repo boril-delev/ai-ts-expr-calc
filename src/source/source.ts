@@ -15,7 +15,6 @@ export class Source {
         this.#codePoints = Array.from(text);
     }
 
-    /** The number of code points. */
     get length(): number {
         return this.#codePoints.length;
     }
@@ -28,20 +27,15 @@ export class Source {
         return this.#codePoints[index];
     }
 
-    /**
-     * Returns the text of the code points from `start` up to, but not
-     * including, `end`.
-     *
-     * @throws {RangeError} Unless `0 <= start <= end <= length`.
-     */
+    /** @throws {RangeError} Unless `0 <= start <= end <= length`. */
     slice(start: number, end: number): string {
         this.#checkRange(start, end);
         return this.#codePoints.slice(start, end).join("");
     }
 
     /**
-     * Returns the position of the code point at `index`. An `index` of `length`
-     * gives the end position, just past the last code point.
+     * An `index` of `length` gives the end position, just past the last code
+     * point.
      *
      * @throws {RangeError} Unless `0 <= index <= length`.
      */

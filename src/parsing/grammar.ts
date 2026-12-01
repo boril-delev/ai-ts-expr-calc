@@ -11,12 +11,8 @@ import { NumberParselet } from "./parselets/number-parselet.ts";
 import type { InfixParselet, PrefixParselet } from "./parselets/parselet.ts";
 import { PrefixOperatorParselet } from "./parselets/prefix-operator-parselet.ts";
 
-/** The parselets that a parser uses, by the kind of token that each parses. */
 export interface Grammar {
-    /** The parselets for tokens that start an expression, such as `(`. */
     readonly prefix: ReadonlyMap<TokenKind, PrefixParselet>;
-
-    /** The parselets for tokens that continue an expression, such as `+`. */
     readonly infix: ReadonlyMap<TokenKind, InfixParselet>;
 }
 
@@ -28,8 +24,6 @@ export interface Grammar {
  * down to 1, for the last, so that the operators of a level bind more tightly
  * than those of the levels after it.
  *
- * @param levels The operators, by level of precedence from the highest to the
- *     lowest.
  * @throws {Error} If a kind of token would have two prefix parselets or two
  *     infix parselets, such as an operator that is in two levels.
  */
@@ -73,10 +67,6 @@ export function createGrammar(
     return { prefix, infix };
 }
 
-/**
- * Returns the operators of a level as pairs of the kind of token and what the
- * operator does.
- */
 function operatorsOf<Operator>(
     operators: OperatorsByKind<Operator>,
 ): [SymbolKind, Operator][] {
@@ -85,8 +75,6 @@ function operatorsOf<Operator>(
 }
 
 /**
- * Adds `parselet` to `parselets`, for `kind`.
- *
  * @param fixity Whether `parselets` are prefix or infix parselets.
  * @throws {Error} If `parselets` already has a parselet for `kind`.
  */

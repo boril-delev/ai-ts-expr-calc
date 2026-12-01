@@ -14,27 +14,22 @@ export class Cursor {
         this.#source = source;
     }
 
-    /** The index of the next code point. */
     get index(): number {
         return this.#index;
     }
 
-    /** The position of the next code point, or the end position at the end. */
     get position(): Position {
         return this.#source.positionAt(this.#index);
     }
 
-    /** Whether every code point has been consumed. */
     get isAtEnd(): boolean {
         return this.#index === this.#source.length;
     }
 
-    /** Returns the next code point, or `undefined` at the end. */
     peek(): string | undefined {
         return this.#source.at(this.#index);
     }
 
-    /** Whether there is a next code point and it satisfies `predicate`. */
     nextIs(predicate: (codePoint: string) => boolean): boolean {
         const codePoint = this.peek();
         return codePoint !== undefined && predicate(codePoint);
@@ -52,8 +47,6 @@ export class Cursor {
     }
 
     /**
-     * Consumes the next `count` code points.
-     *
      * @throws {RangeError} Unless `count` is an integer from 0 to the number
      *     of code points left.
      */
@@ -71,14 +64,12 @@ export class Cursor {
         this.#index = end;
     }
 
-    /** Consumes code points for as long as they satisfy `predicate`. */
     skipWhile(predicate: (codePoint: string) => boolean): void {
         while (this.nextIs(predicate)) {
             this.#index++;
         }
     }
 
-    /** Returns the text of the code points from `start` up to the cursor. */
     textFrom(start: number): string {
         return this.#source.slice(start, this.#index);
     }

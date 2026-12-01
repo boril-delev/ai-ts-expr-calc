@@ -21,16 +21,12 @@ export const SYMBOLS = {
     ")": "close-paren",
 } as const;
 
-/** The kind of token that a symbol makes, such as `"power"` for `**`. */
 export type SymbolKind = (typeof SYMBOLS)[keyof typeof SYMBOLS];
 
-/** The ten digits, from 0 to 9, each one code point. */
 export const DIGITS = "0123456789";
 
-/** The code point between the whole part and the fraction of a number. */
 export const DECIMAL_POINT = ".";
 
-/** The code points skipped between tokens: a space and a tab. */
 // TODO: Also accept the rest of Unicode's whitespace (the White_Space
 // property), such as the no-break space and the ideographic space.
 export const WHITESPACE = " \t";

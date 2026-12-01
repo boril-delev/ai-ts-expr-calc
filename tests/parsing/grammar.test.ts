@@ -6,7 +6,6 @@ import { Scanner } from "#/scanning/scanner.ts";
 import { Source } from "#/source/source.ts";
 import type { Expression } from "#/syntax-tree/expression.ts";
 
-/** Writes `expression` as an S-expression, such as `(add 1 (multiply 2 3))`. */
 function toSExpression(expression: Expression): string {
     switch (expression.kind) {
     case "number":
@@ -21,7 +20,6 @@ function toSExpression(expression: Expression): string {
     }
 }
 
-/** Parses `text` with `grammar` and writes the expression as an S-expression. */
 function parse(text: string, grammar: Grammar): string {
     const parser = new Parser(new Scanner(new Source(text)), grammar);
     return toSExpression(parser.parse());
