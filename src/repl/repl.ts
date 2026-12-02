@@ -1,7 +1,7 @@
-import { Calculator } from "#/calculator/calculator.ts";
 import { type Command, COMMANDS, PROMPT } from "#/config/repl.ts";
 import { isWhitespace } from "#/config/syntax.ts";
 import { InputError } from "#/errors/input-error.ts";
+import { Calculator } from "#/evaluating/calculator.ts";
 import { formatError } from "./format-error.ts";
 import { formatResult } from "./format-result.ts";
 import { type LineOutcome, promptForLines } from "./prompt-for-lines.ts";

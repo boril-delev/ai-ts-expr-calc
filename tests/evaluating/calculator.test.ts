@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { Calculator } from "#/calculator/calculator.ts";
 import { DEPTH_LIMITS } from "#/config/limits.ts";
 import { InputError } from "#/errors/input-error.ts";
+import { Calculator } from "#/evaluating/calculator.ts";
 import { inputErrorOf } from "#tests/helpers/input-error.ts";
 
 function calculate(line: string): number {

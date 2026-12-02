@@ -65,10 +65,9 @@ src/
 │   ├── depth-meter.ts                   DepthMeter, which measures how deep a tree is
 │   └── expression.ts                    Expression, the parser's output
 ├── evaluating/
+│   ├── calculator.ts                    Calculator, which runs every stage on a line
 │   ├── evaluator.ts                     Evaluator, which calculates an Expression
 │   └── operations.ts                    How each operator calculates its result
-├── calculator/
-│   └── calculator.ts                    Calculator, which runs every stage on a line
 └── repl/
     ├── format-error.ts                  How the REPL prints an InputError
     ├── format-result.ts                 How the REPL prints a result

@@ -1,7 +1,7 @@
-import { Evaluator } from "#/evaluating/evaluator.ts";
 import { Parser } from "#/parsing/parser.ts";
 import { Scanner } from "#/scanning/scanner.ts";
 import { Source } from "#/source/source.ts";
+import { Evaluator } from "./evaluator.ts";
 
 /**
  * Takes a line of input through every stage: scanning, parsing and

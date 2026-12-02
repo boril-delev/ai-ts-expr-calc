@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { Calculator } from "#/calculator/calculator.ts";
+import { Calculator } from "#/evaluating/calculator.ts";
 import { Repl } from "#/repl/repl.ts";
 import { Output } from "#tests/helpers/output.ts";
 
