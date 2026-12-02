@@ -26,6 +26,8 @@ which they import through the `#tests/` alias:
 - `input-error.ts` has `inputErrorOf`, which returns the message and column of
   the `InputError` that a function throws.
 - `output.ts` has `Output`, a stream that collects what is written to it.
+- `repl.ts` has `session`, which runs a REPL on some input and returns what it
+  wrote.
 
 ```text
 src/
@@ -351,3 +353,9 @@ terminal: it doesn't echo the input, but still writes the prompts.
 `tests/main.test.ts` runs `src/main.ts` in a child process, with Node.js
 itself, so it also checks what Vitest doesn't: that Node.js runs the `.ts`
 files and resolves the `#/` imports.
+
+`tests/readme.test.ts` checks that the README's example session shows what the
+REPL prints, so that the README can't fall behind. It takes each `text` code
+block in the README that starts with the prompt as a session, runs a REPL on
+what follows each prompt, and expects the session without that input, which
+only a terminal echoes.

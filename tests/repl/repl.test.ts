@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Calculator } from "#/evaluating/calculator.ts";
 import { Repl } from "#/repl/repl.ts";
 import { Output } from "#tests/helpers/output.ts";
+import { session } from "#tests/helpers/repl.ts";
 
 class BrokenCalculator extends Calculator {
     override calculate(): number {
@@ -10,21 +11,7 @@ class BrokenCalculator extends Calculator {
     }
 }
 
-/** Runs a REPL on `input`, and returns what it wrote. */
-async function session(input: string): Promise<string> {
-    const output = new Output();
-    await new Repl(Readable.from([input]), output).run();
-    return output.text;
-}
-
 describe("Repl", () => {
-    it("runs the README's example session", async () => {
-        const input = "1 + 2 * 3\n2 ** 3 ** 2\n-2 ** 2\n1 / 0\n1 + $\nquit\n";
-        expect(await session(input)).toBe(
-            '> 7\n> 512\n> -4\n> Infinity\n> error at column 5: unexpected character "$"\n> ',
-        );
-    });
-
     it("prints results as JavaScript does, except -0", async () => {
         expect(await session("0.1 + 0.2\n10 ** 21\n0 / 0\n-0\n")).toBe(
             "> 0.30000000000000004\n> 1e+21\n> NaN\n> -0\n> \n",
