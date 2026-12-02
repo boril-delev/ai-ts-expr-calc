@@ -28,4 +28,19 @@ describe("describeCodePoint", () => {
     ])("shows %j, which is invisible, as %s", (codePoint, description) => {
         expect(describeCodePoint(codePoint)).toBe(description);
     });
+
+    it.each([
+        "",
+        "ab",
+        // "é" written as an "e" and a combining acute accent
+        "e\u0301",
+    ])("throws a RangeError for %j, which is not one code point", (text) => {
+        expect(() => describeCodePoint(text)).toThrow(RangeError);
+    });
+
+    it("says which string is not one code point", () => {
+        expect(() => describeCodePoint("ab")).toThrow(
+            '"ab" is not one code point',
+        );
+    });
 });

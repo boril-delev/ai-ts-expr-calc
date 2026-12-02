@@ -17,8 +17,13 @@ line → Source → Scanner → tokens → Parser → Expression → Evaluator �
 `src/main.ts` is the entry point, and the rest of `src/` is split into
 folders. Each module with logic is tested by a `.test.ts` file at the same path
 in `tests/`, such as `tests/scanning/cursor.test.ts` for
-`src/scanning/cursor.ts`. What several test files share is in `tests/helpers/`,
-which they import through the `#tests/` alias:
+`src/scanning/cursor.ts`. The tests must cover every statement, branch,
+function and line of `src/`, or `npm run test:coverage` fails. The exception
+is `main.ts`, which `tests/main.test.ts` runs in a child process, where
+coverage doesn't see it.
+
+What several test files share is in `tests/helpers/`, which they import
+through the `#tests/` alias:
 
 - `syntax-tree.ts` builds syntax trees with `number`, `unary` and `binary`,
   and shows one as an S-expression, such as `(add 1 (negate 2))`, with

@@ -134,15 +134,15 @@ npm link
 
 ## Development
 
-| Command                 | Description                                                             |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `npm start`             | Run the REPL                                                            |
-| `npm run lint`          | Type-check (TypeScript), lint (ESLint) and sort the imports             |
-| `npm test`              | Run the tests (Vitest)                                                  |
-| `npm run test:watch`    | Run the tests in watch mode                                             |
-| `npm run test:coverage` | Run the tests with a coverage report                                    |
-| `npm run format`        | Format all files (Prettier)                                             |
-| `npm run check`         | Lint, check the formatting and run the tests, without changing any file |
+| Command                 | Description                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `npm start`             | Run the REPL                                                                          |
+| `npm run lint`          | Type-check (TypeScript), lint (ESLint) and sort the imports                           |
+| `npm test`              | Run the tests (Vitest)                                                                |
+| `npm run test:watch`    | Run the tests in watch mode                                                           |
+| `npm run test:coverage` | Run the tests with a coverage report, and fail below 100% coverage                    |
+| `npm run format`        | Format all files (Prettier)                                                           |
+| `npm run check`         | Lint, check the formatting and run the tests with coverage, without changing any file |
 
 [AGENTS.md](AGENTS.md) describes the development workflow and conventions, and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes how the code is

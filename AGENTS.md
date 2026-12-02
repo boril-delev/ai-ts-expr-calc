@@ -19,9 +19,9 @@ expr-calc is an interactive REPL calculator written in TypeScript for Node.js
 When writing code:
 
 1. Write the code, with tests for it.
-2. Lint and test the code (`npm run lint`, `npm test`) until it passes. Do not
-   modify previous tests (tests that existed before the current change); if one
-   seems wrong, ask.
+2. Lint and test the code (`npm run lint`, `npm run test:coverage`) until it
+   passes, with 100% coverage. Do not modify previous tests (tests that existed
+   before the current change); if one seems wrong, ask.
 3. Update the documentation: `README.md` for behavior, `docs/ARCHITECTURE.md`
    for the structure and design of the code.
 4. Run the formatter (`npm run format`).
