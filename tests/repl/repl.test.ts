@@ -77,6 +77,26 @@ describe("Repl", () => {
         });
     });
 
+    describe("tree", () => {
+        it("prints the syntax tree of an expression, and carries on", async () => {
+            expect(await session(":tree 1 + -2\n1 + 2\n")).toBe(
+                "> add\n├── 1\n└── negate\n    └── 2\n> 3\n> \n",
+            );
+        });
+
+        it("prints an error in the expression with its column in the line, then its notes", async () => {
+            expect(await session(" :tree (1 + 2\n:tree 1 + $\n")).toBe(
+                '> col 14: error: unclosed parenthesis\ncol 8: note: parenthesis opened here\n> col 11: error: unexpected character "$"\n> \n',
+            );
+        });
+
+        it("needs an expression", async () => {
+            expect(await session(":tree\n")).toBe(
+                "> col 6: error: expected an expression, but found the end of the input\n> \n",
+            );
+        });
+    });
+
     it("calculates a command's name without the prefix", async () => {
         expect(await session("quit\n1 + 2\n")).toBe(
             '> col 1: error: unexpected character "q"\n> 3\n> \n',

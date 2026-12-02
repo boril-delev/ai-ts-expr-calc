@@ -1,6 +1,7 @@
 import { Parser } from "#/parsing/parser.ts";
 import { Scanner } from "#/scanning/scanner.ts";
 import { Source } from "#/source/source.ts";
+import type { Expression } from "#/syntax-tree/expression.ts";
 import { Evaluator } from "./evaluator.ts";
 
 /**
@@ -14,7 +15,15 @@ export class Calculator {
 
     /** @throws {InputError} If the line is not one valid expression. */
     calculate(line: string): number {
-        const parser = new Parser(new Scanner(new Source(line)));
-        return this.#evaluator.evaluate(parser.parse());
+        return this.#evaluator.evaluate(this.parse(new Source(line)));
+    }
+
+    /**
+     * Takes a source through the stages before evaluating.
+     *
+     * @throws {InputError} If the source is not one valid expression.
+     */
+    parse(source: Source): Expression {
+        return new Parser(new Scanner(source)).parse();
     }
 }

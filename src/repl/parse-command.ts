@@ -17,6 +17,8 @@ const COMMANDS_BY_NAME: ReadonlyMap<string, CommandInfo> = new Map(
 
 export interface CommandCall {
     readonly command: Command;
+    /** What follows the command's name, which is empty if nothing does. */
+    readonly argument: Source;
 }
 
 /**
@@ -25,7 +27,7 @@ export interface CommandCall {
  * prefix.
  *
  * @throws {InputError} If no command has the name after the prefix, or if
- *     something follows the name, as no command takes an argument.
+ *     something follows the name of a command that takes no argument.
  */
 export function parseCommand(line: Source): CommandCall | undefined {
     const cursor = new Cursor(line);
@@ -47,8 +49,8 @@ export function parseCommand(line: Source): CommandCall | undefined {
         );
     }
     cursor.skipWhile(isWhitespace);
-    if (!cursor.isAtEnd) {
+    if (info.parameter === undefined && !cursor.isAtEnd) {
         throw new InputError(`"${text}" takes no argument`, cursor.position);
     }
-    return { command: info.command };
+    return { command: info.command, argument: cursor.rest() };
 }

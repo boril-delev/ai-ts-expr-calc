@@ -79,6 +79,13 @@ describe("Source", () => {
             expect(new Source("").positionAt(0)).toEqual({ column: 1 });
         });
 
+        it("counts from the position that the text starts at", () => {
+            const source = new Source("1🙂2", { column: 7 });
+            expect(source.positionAt(0)).toEqual({ column: 7 });
+            expect(source.positionAt(2)).toEqual({ column: 9 });
+            expect(source.positionAt(3)).toEqual({ column: 10 });
+        });
+
         it.each([-1, 4, 1.5])("throws a RangeError for %s", (index) => {
             const source = new Source("1🙂2");
             expect(() => source.positionAt(index)).toThrow(RangeError);

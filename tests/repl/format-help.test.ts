@@ -24,6 +24,20 @@ Operators, from the lowest priority to the highest:
         );
     });
 
+    it("shows the parameter of a command that has one", () => {
+        const commands: Record<string, CommandInfo> = {
+            q: { command: "quit", description: "quit" },
+            t: {
+                command: "tree",
+                parameter: "input",
+                description: "show a tree",
+            },
+        };
+        expect(formatHelp(commands)).toContain(
+            "\n  :q          quit\n  :t <input>  show a tree\n",
+        );
+    });
+
     it("lists every command in the config by default", () => {
         const lines = formatHelp().split("\n");
         for (const [name, { description }] of Object.entries(COMMANDS)) {

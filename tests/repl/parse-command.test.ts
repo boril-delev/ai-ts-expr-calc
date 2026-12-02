@@ -58,4 +58,26 @@ describe("parseCommand", () => {
             });
         },
     );
+
+    it.each([
+        [":tree 1 + 2", "1 + 2", 7],
+        [" :tree\t 1 + 2 ", "1 + 2 ", 9],
+        // Whitespace before the argument is optional.
+        [":tree(1)", "(1)", 6],
+        [":tree", "", 6],
+        // The parser rejects it.
+        [":tree\u00a01", "\u00a01", 6],
+    ])(
+        "parses the argument of %j as %j, at column %i",
+        (line, text, column) => {
+            const call = parseCommand(new Source(line));
+            expect(call?.command).toBe("tree");
+            expect(call?.argument.slice(0, call.argument.length)).toBe(text);
+            expect(call?.argument.positionAt(0)).toEqual({ column });
+        },
+    );
+
+    it("gives a command that takes no argument an empty one", () => {
+        expect(parseCommand(new Source(" :quit "))?.argument.length).toBe(0);
+    });
 });

@@ -1,9 +1,9 @@
 /**
  * How deeply the input can nest. The parser recurses once per level that
- * expressions nest, and the evaluator once per level that operations nest, so
- * input nested a few thousand levels deep would overflow the call stack. The
- * parser rejects input nested deeper than these limits, which are well below
- * that.
+ * expressions nest, and the evaluator and `formatTree` once per level that
+ * operations nest, so input nested a few thousand levels deep would overflow
+ * the call stack. The parser rejects input nested deeper than these limits,
+ * which are well below that.
  */
 
 export interface DepthLimits {

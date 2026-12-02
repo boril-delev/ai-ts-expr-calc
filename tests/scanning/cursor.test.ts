@@ -103,4 +103,31 @@ describe("Cursor", () => {
             expect(cursor.textFrom(3)).toBe("");
         });
     });
+
+    describe("rest", () => {
+        it("returns what is left as a source with the same positions, without consuming it", () => {
+            const cursor = cursorAt("1🙂23");
+            cursor.advance(2);
+            const rest = cursor.rest();
+            expect(rest.slice(0, rest.length)).toBe("23");
+            expect(rest.positionAt(0)).toEqual({ column: 3 });
+            expect(rest.positionAt(2)).toEqual({ column: 5 });
+            expect(cursor.index).toBe(2);
+        });
+
+        it("keeps the positions of a source that is itself the rest of one", () => {
+            const first = cursorAt("123");
+            first.advance();
+            const second = new Cursor(first.rest());
+            second.advance();
+            expect(second.rest().positionAt(0)).toEqual({ column: 3 });
+        });
+
+        it("is empty at the end", () => {
+            const cursor = cursorAt("12");
+            cursor.advance(2);
+            expect(cursor.rest().length).toBe(0);
+            expect(cursor.rest().positionAt(0)).toEqual({ column: 3 });
+        });
+    });
 });

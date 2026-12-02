@@ -35,10 +35,15 @@ export function formatHelp(
 }
 
 function commandRows(commands: Readonly<Record<string, CommandInfo>>): Row[] {
-    return Object.entries(commands).map(([name, { description }]) => [
-        `${COMMAND_PREFIX}${name}`,
-        description,
+    return Object.entries(commands).map(([name, info]) => [
+        commandUsage(name, info),
+        info.description,
     ]);
+}
+
+function commandUsage(name: string, { parameter }: CommandInfo): string {
+    const text = `${COMMAND_PREFIX}${name}`;
+    return parameter === undefined ? text : `${text} <${parameter}>`;
 }
 
 function parenthesesRow(symbols: Symbols): Row {

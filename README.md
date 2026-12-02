@@ -38,18 +38,20 @@ edited, and ↑ and ↓ go through the earlier lines.
 A line that starts with `:` is a command rather than an expression. Spaces and
 tabs can go around it.
 
-| Command | Description                          |
-| ------- | ------------------------------------ |
-| `:help` | Lists the commands and the operators |
-| `:quit` | Ends the REPL                        |
+| Command              | Description                              |
+| -------------------- | ---------------------------------------- |
+| `:help`              | Lists the commands and the operators     |
+| `:quit`              | Ends the REPL                            |
+| `:tree <expression>` | Prints the syntax tree of the expression |
 
 The help lists the operators with a line for each level of priority:
 
 ```text
 > :help
 Commands:
-  :help  show this help
-  :quit  quit
+  :help               show this help
+  :quit               quit
+  :tree <expression>  show the syntax tree of an expression
 
 Operators, from the lowest priority to the highest:
   a + b, a - b  addition, subtraction
@@ -60,8 +62,32 @@ Operators, from the lowest priority to the highest:
 > :quit
 ```
 
-A command's name is made of letters, and its case matters. An unknown command is
-an error, as is anything after a command, since no command takes an argument:
+The syntax tree shows how the operators of an expression group. Each operator is
+shown by what it does, with its operands below it, and each number the way
+results are printed. Parentheses aren't shown, since they only group:
+
+```text
+> :tree -2 ** 2 + 1
+add
+├── negate
+│   └── power
+│       ├── 2
+│       └── 2
+└── 1
+> :tree (1 + 2) * 3
+multiply
+├── add
+│   ├── 1
+│   └── 2
+└── 3
+> :tree 1 + $
+col 11: error: unexpected character "$"
+> :quit
+```
+
+A command's name is made of letters, and its case matters. Whitespace between it
+and its argument is optional, so `:tree(1 + 2)` is the same as `:tree (1 + 2)`.
+An unknown command is an error, as is an argument to a command that takes none:
 
 ```text
 > :foo

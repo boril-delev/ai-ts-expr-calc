@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { DEPTH_LIMITS } from "#/config/limits.ts";
 import { InputError } from "#/errors/input-error.ts";
 import { Calculator } from "#/evaluating/calculator.ts";
+import { Source } from "#/source/source.ts";
 import { inputErrorOf } from "#tests/helpers/input-error.ts";
+import { toSExpression } from "#tests/helpers/syntax-tree.ts";
 
 function calculate(line: string): number {
     return new Calculator().calculate(line);
@@ -68,6 +70,22 @@ describe("Calculator", () => {
         expect(calculator.calculate("1 + 2")).toBe(3);
         expect(() => calculator.calculate("1 +")).toThrow(InputError);
         expect(calculator.calculate("2 * 3")).toBe(6);
+    });
+
+    describe("parse", () => {
+        it("parses a source into a syntax tree", () => {
+            const tree = new Calculator().parse(new Source("1 + -2"));
+            expect(toSExpression(tree)).toBe("(add 1 (negate 2))");
+        });
+
+        it("rejects a source that is not one valid expression, at its position in the line", () => {
+            const source = new Source("(1 + 2", { column: 7 });
+            expect(inputErrorOf(() => new Calculator().parse(source))).toEqual({
+                message: "unclosed parenthesis",
+                column: 13,
+                notes: [{ message: "parenthesis opened here", column: 7 }],
+            });
+        });
     });
 
     describe("depth limits", () => {

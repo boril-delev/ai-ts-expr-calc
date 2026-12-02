@@ -1,7 +1,8 @@
 import type { Position } from "./position.ts";
 
 /**
- * The input line, split into Unicode code points.
+ * The input line, or the rest of it from some position on, split into Unicode
+ * code points.
  *
  * Its indexes count code points from 0, not the UTF-16 code units that index
  * a string: "🙂" is one code point but two code units. A lone surrogate counts
@@ -10,9 +11,16 @@ import type { Position } from "./position.ts";
 export class Source {
     readonly #codePoints: readonly string[];
 
-    constructor(text: string) {
+    readonly #start: Position;
+
+    /**
+     * @param start The position of the first code point. It is not column 1 if
+     *     `text` is only the rest of the line.
+     */
+    constructor(text: string, start: Position = { column: 1 }) {
         // Iterating a string yields its code points, each as a string.
         this.#codePoints = Array.from(text);
+        this.#start = start;
     }
 
     get length(): number {
@@ -41,7 +49,7 @@ export class Source {
      */
     positionAt(index: number): Position {
         this.#checkRange(index, index);
-        return { column: index + 1 };
+        return { column: this.#start.column + index };
     }
 
     /**

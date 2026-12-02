@@ -49,7 +49,7 @@ src/
 │   └── note.ts                          Note, another place an error points to
 ├── source/
 │   ├── position.ts                      Position, a column in the input
-│   └── source.ts                        Source, the input line as code points
+│   └── source.ts                        Source, the input as code points
 ├── scanning/
 │   ├── cursor.ts                        Cursor, the scanners' place in a Source
 │   ├── scanner.ts                       Scanner, which splits a Source into tokens
@@ -81,6 +81,7 @@ src/
     ├── format-error.ts                  How the REPL prints an InputError
     ├── format-help.ts                   How the REPL prints its help
     ├── format-result.ts                 How the REPL prints a result
+    ├── format-tree.ts                   How the REPL prints a syntax tree
     ├── parse-command.ts                 parseCommand, which parses a command
     ├── prompt-for-lines.ts              promptForLines, the loop that reads lines
     └── repl.ts                          Repl, which handles each line
@@ -111,6 +112,12 @@ index a JavaScript string. `Source` splits the line once, with `Array.from`,
 into one string per code point. Everything after that indexes the `Source`
 (the scanners through a `Cursor`), never the string, and `Source.positionAt`
 is the only place that turns an index (from 0) into a column (from 1).
+
+A `Source` can also hold just the rest of a line, such as the argument of a
+command. It then takes the position that its text starts at, and
+`Source.positionAt` counts from there, so that the errors in it get their column
+in the whole line. `Cursor.rest` makes such a `Source` of what is left after the
+cursor.
 
 Every character that the scanners accept is in the Basic Multilingual Plane,
 so the column of an error would be the same in code units. Counting code
@@ -186,11 +193,12 @@ leave no node: they only shape the tree. The tree has its own folder because
 `config/operators.ts` and the evaluator use it too.
 
 `operandsOf` returns the operands of any kind of node, for code that doesn't
-need to know which operand is which. `DepthMeter` uses it to measure how deep
-a tree is: a number is 0 levels deep, and an operation is one level deeper than
-its deepest operand. It remembers the depth of each node that it measures, so
-that the parser can measure each operation as it builds it, in constant time,
-without measuring the operation's operands again.
+need to know which operand is which, such as `formatTree` in the REPL.
+`DepthMeter` uses it to measure how deep a tree is: a number is 0 levels deep,
+and an operation is one level deeper than its deepest operand. It remembers the
+depth of each node that it measures, so that the parser can measure each
+operation as it builds it, in constant time, without measuring the operation's
+operands again.
 
 ## Parsing
 
@@ -294,12 +302,12 @@ if it closes nothing, so `1 + )` is `expected an expression, but found ")"`.
 
 ### Depth limits
 
-The parser and the evaluator are recursive, so input nested a few thousand
-levels deep would overflow the call stack, which throws a `RangeError`, a bug,
-rather than an `InputError`. So the parser rejects input nested deeper than its
-`DepthLimits`, which default to `DEPTH_LIMITS` in `config/limits.ts`, well
-below that. Like the grammar, they are an argument of `Parser`, so that tests
-can give it smaller ones.
+The parser and the evaluator are recursive, and so is the REPL's `formatTree`,
+so input nested a few thousand levels deep would overflow the call stack, which
+throws a `RangeError`, a bug, rather than an `InputError`. So the parser rejects
+input nested deeper than its `DepthLimits`, which default to `DEPTH_LIMITS` in
+`config/limits.ts`, well below that. Like the grammar, they are an argument of
+`Parser`, so that tests can give it smaller ones.
 
 There are two limits, because the parser's recursion and the depth of the tree
 don't limit each other: parentheses make the parser recurse without making the
@@ -314,11 +322,11 @@ recurse.
   one nested too deeply throws at the first token of its expression, before
   scanning past it.
 - `tree` limits how deep the syntax tree is, which is how deeply the evaluator
-  recurses. `parseExpression` measures each expression that a parselet returns
-  with a `DepthMeter`, and if it is too deep, throws at the parselet's token,
-  which is the operator that nests the operations too deeply. It can only
-  measure an operation once its operands are parsed, so an error in its right
-  operand, or in the token after that, is found first, even though the
+  and `formatTree` recurse. `parseExpression` measures each expression that a
+  parselet returns with a `DepthMeter`, and if it is too deep, throws at the
+  parselet's token, which is the operator that nests the operations too deeply.
+  It can only measure an operation once its operands are parsed, so an error in
+  its right operand, or in the token after that, is found first, even though the
   operator comes before it.
 
 ## Evaluating
@@ -354,8 +362,9 @@ the line, a `Scanner` of the source and a `Parser` of the scanner, then has its
 `Evaluator` calculate the parser's tree. It passes on the stages'
 `InputError`s. The scanner and the parser hold their place in the line, so
 each line gets new ones, but the evaluator keeps nothing between lines, so one
-calculator can calculate any number of them. The REPL uses the calculator
-rather than the stages themselves.
+calculator can calculate any number of them. `Calculator.parse` takes a `Source`
+through only the stages before evaluating, and returns its syntax tree. The REPL
+uses the calculator rather than the stages themselves.
 
 ## REPL
 
@@ -378,7 +387,9 @@ rather than the stages themselves.
   name after the prefix with a `Cursor` over a `Source` of the line, as the
   token scanners read tokens, so its `InputError`s, such as that for an unknown
   command, get their column in the line. A name is made of letters, and as
-  between tokens, whitespace after it is optional.
+  between tokens, whitespace after it is optional. What follows the name is the
+  command's argument, which `parseCommand` returns as a `Source` that keeps its
+  columns in the line, or rejects if the command takes none.
 
 `Repl.run` prints the initial message before it calls `promptForLines`. If the
 output is closed by then, the write's error comes only after `promptForLines`
@@ -386,9 +397,12 @@ has started to listen for it (see below).
 
 `config/repl.ts` holds the messages, the prompt, the prefix and the commands.
 `COMMANDS` maps the name of each command to what it does, as `SYMBOLS` does for
-symbols, and to its description. To add a command, add what it does to
-`Command`, its name and description to `COMMANDS`, and how to do it to the
-`Repl`'s actions, where TypeScript rejects a command without an action.
+symbols, and to its description. It also names the parameter of a command that
+takes an argument, such as the `expression` of `:tree`. To add a command, add
+what it does to `Command`, its name, description and any parameter to
+`COMMANDS`, and how to do it to the `Repl`'s actions, where TypeScript rejects a
+command without an action. An action gets the command's argument, and can throw
+an `InputError` in it.
 
 `formatHelp` makes the help of the config, so that the help can't fall behind:
 it lists the commands of `COMMANDS`, then the operators, with a line for each
@@ -398,6 +412,10 @@ by the kind of token that the level gives it, and its name in `OPERATOR_NAMES`,
 a record over `UnaryOperator` and `BinaryOperator`, so that TypeScript rejects
 an operator without a name. Parentheses are in no level, so it adds them itself,
 at the end.
+
+`formatTree` shows the syntax tree that `Calculator.parse` returns for the
+argument of `:tree`. It walks the tree with `operandsOf`, so it doesn't need to
+know the kinds of operation, and labels each with what its operator does.
 
 `promptForLines` handles each line in readline's `"line"` event, as soon as
 readline reads it, rather than with `for await (const line of lines)`. The

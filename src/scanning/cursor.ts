@@ -1,5 +1,5 @@
 import type { Position } from "#/source/position.ts";
-import type { Source } from "#/source/source.ts";
+import { Source } from "#/source/source.ts";
 
 /**
  * The scanners' place in a source. They move it forward, one or more code
@@ -72,5 +72,16 @@ export class Cursor {
 
     textFrom(start: number): string {
         return this.#source.slice(start, this.#index);
+    }
+
+    /**
+     * Returns what is left of the source as a source of its own, without
+     * consuming it. Its code points keep their positions in the line.
+     */
+    rest(): Source {
+        return new Source(
+            this.#source.slice(this.#index, this.#source.length),
+            this.position,
+        );
     }
 }

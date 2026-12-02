@@ -14,10 +14,15 @@ export const PROMPT = "> ";
 export const COMMAND_PREFIX = ":";
 
 /** What a command does. */
-export type Command = "help" | "quit";
+export type Command = "help" | "quit" | "tree";
 
 export interface CommandInfo {
     readonly command: Command;
+    /**
+     * What the help calls the argument that the command takes after its name,
+     * such as `expression`. A command without it takes no argument.
+     */
+    readonly parameter?: string;
     /** What the help says that the command does. */
     readonly description: string;
 }
@@ -29,6 +34,11 @@ export interface CommandInfo {
 export const COMMANDS: Readonly<Record<string, CommandInfo>> = {
     help: { command: "help", description: "show this help" },
     quit: { command: "quit", description: "quit" },
+    tree: {
+        command: "tree",
+        parameter: "expression",
+        description: "show the syntax tree of an expression",
+    },
 };
 
 /** The REPL prints it once, when it starts. */

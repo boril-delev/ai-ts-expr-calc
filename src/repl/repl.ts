@@ -5,8 +5,12 @@ import { Source } from "#/source/source.ts";
 import { formatError } from "./format-error.ts";
 import { formatHelp } from "./format-help.ts";
 import { formatResult } from "./format-result.ts";
+import { formatTree } from "./format-tree.ts";
 import { parseCommand } from "./parse-command.ts";
 import { type LineOutcome, promptForLines } from "./prompt-for-lines.ts";
+
+/** @throws {InputError} If the argument is invalid. */
+type Action = (argument: Source) => LineOutcome;
 
 /**
  * Prints the initial message, then prompts for lines, and runs each one that is
@@ -21,9 +25,11 @@ export class Repl {
     readonly #calculator: Calculator;
 
     /** What each command does. TypeScript rejects a command without one. */
-    readonly #actions: Readonly<Record<Command, () => LineOutcome>> = {
+    readonly #actions: Readonly<Record<Command, Action>> = {
         help: () => this.#print(formatHelp()),
         quit: () => "stop",
+        tree: (argument) =>
+            this.#print(formatTree(this.#calculator.parse(argument))),
     };
 
     constructor(
@@ -55,7 +61,7 @@ export class Repl {
             const call = parseCommand(new Source(line));
             return call === undefined
                 ? this.#calculate(line)
-                : this.#actions[call.command]();
+                : this.#actions[call.command](call.argument);
         } catch (error) {
             if (error instanceof InputError) {
                 return this.#print(formatError(error));
