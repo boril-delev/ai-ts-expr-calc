@@ -1,4 +1,5 @@
 import type { Position } from "#/source/position.ts";
+import type { Note } from "./note.ts";
 
 /**
  * The message describes the error without its position, in lowercase and
@@ -9,8 +10,19 @@ export class InputError extends Error {
 
     readonly position: Position;
 
-    constructor(message: string, position: Position) {
+    /**
+     * Other places in the input that the error is about, such as where an
+     * unclosed parenthesis was opened.
+     */
+    readonly notes: readonly Note[];
+
+    constructor(
+        message: string,
+        position: Position,
+        notes: readonly Note[] = [],
+    ) {
         super(message);
         this.position = position;
+        this.notes = notes;
     }
 }

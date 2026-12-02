@@ -36,11 +36,14 @@ export class TokenStream {
     }
 
     /**
+     * @param expected What the error says was expected, if the next token is
+     *     of another kind, such as `an operator or ")"`. It defaults to a
+     *     description of `kind`, such as `")"`.
      * @throws {InputError} If the next token is of another kind, or invalid.
      */
-    expect(kind: TokenKind): Token {
+    expect(kind: TokenKind, expected?: string): Token {
         if (this.peek().kind !== kind) {
-            throw this.unexpected(describeTokenKind(kind));
+            throw this.unexpected(expected ?? describeTokenKind(kind));
         }
         return this.next();
     }

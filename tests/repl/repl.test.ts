@@ -18,15 +18,15 @@ describe("Repl", () => {
         );
     });
 
-    it("prints the error in a line, with its column, and carries on", async () => {
+    it("prints the error in a line, with its column, then its notes, and carries on", async () => {
         expect(await session("(1 + 2\n1 + 2\n")).toBe(
-            '> error at column 7: expected ")", but found the end of the input\n> 3\n> \n',
+            "> col 7: error: unclosed parenthesis\ncol 1: note: parenthesis opened here\n> 3\n> \n",
         );
     });
 
     it("prints an error for an empty line", async () => {
         expect(await session("\n")).toBe(
-            "> error at column 1: expected an expression, but found the end of the input\n> \n",
+            "> col 1: error: expected an expression, but found the end of the input\n> \n",
         );
     });
 
@@ -50,7 +50,7 @@ describe("Repl", () => {
             ["quit ", 'unexpected character "q"'],
         ])("is not %j, which is calculated: %s", async (line, message) => {
             expect(await session(`${line}\n`)).toBe(
-                `> error at column 1: ${message}\n> \n`,
+                `> col 1: error: ${message}\n> \n`,
             );
         });
     });

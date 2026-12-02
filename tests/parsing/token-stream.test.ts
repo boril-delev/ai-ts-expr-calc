@@ -69,6 +69,18 @@ describe("TokenStream", () => {
                 });
             },
         );
+
+        it("says what was expected as it is told, if it is told", () => {
+            const tokens = tokensOf("2");
+            expect(
+                inputErrorOf(() =>
+                    tokens.expect("close-paren", 'an operator or ")"'),
+                ),
+            ).toEqual({
+                message: 'expected an operator or ")", but found "2"',
+                column: 1,
+            });
+        });
     });
 
     describe("unexpected", () => {

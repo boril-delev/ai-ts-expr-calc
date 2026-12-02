@@ -158,17 +158,70 @@ describe("Parser", () => {
             ["1 ** ** 2", 'expected an expression, but found "**"', 6],
             [")", 'expected an expression, but found ")"', 1],
             ["()", 'expected an expression, but found ")"', 2],
-            ["(1 + 2", 'expected ")", but found the end of the input', 7],
-            ["(1 2)", 'expected ")", but found "2"', 4],
+            // Where an expression is expected, a `)` is a token that can't
+            // start one, even if it closes nothing.
+            ["1 + )", 'expected an expression, but found ")"', 5],
+            // After an expression, an operator could also go there.
+            ["(1 2)", 'expected an operator or ")", but found "2"', 4],
             // Whitespace can't go inside a number.
-            ["1 2", 'expected the end of the input, but found "2"', 3],
-            ["1 )", 'expected the end of the input, but found ")"', 3],
-            ["(1))", 'expected the end of the input, but found ")"', 4],
-            ["2 (3)", 'expected the end of the input, but found "("', 3],
+            [
+                "1 2",
+                'expected an operator or the end of the input, but found "2"',
+                3,
+            ],
+            [
+                "2 (3)",
+                'expected an operator or the end of the input, but found "("',
+                3,
+            ],
+            // After the whole expression, a `)` closes nothing.
+            ["1 + 2)", 'unmatched ")"', 6],
+            ["1 )", 'unmatched ")"', 3],
+            ["(1))", 'unmatched ")"', 4],
         ])("rejects %j: %s at column %i", (text, message, column) => {
             expect(inputErrorOf(() => parse(text))).toEqual({
                 message,
                 column,
+            });
+        });
+
+        it.each([
+            ["(1 + 2", 7, 1],
+            // The innermost one finds the end of the input first.
+            ["((1 + 2", 8, 2],
+            // The note is at the parenthesis that is still open, not at the
+            // last one.
+            ["(1 * (2)", 9, 1],
+        ])(
+            "rejects %j as an unclosed parenthesis at the end of the input (column %i), with a note at column %i",
+            (text, column, noteColumn) => {
+                expect(inputErrorOf(() => parse(text))).toEqual({
+                    message: "unclosed parenthesis",
+                    column,
+                    notes: [
+                        {
+                            message: "parenthesis opened here",
+                            column: noteColumn,
+                        },
+                    ],
+                });
+            },
+        );
+
+        it("expects an operator after an expression only if the grammar has some", () => {
+            function parseWithoutOperators(text: string): string {
+                const scanner = new Scanner(new Source(text));
+                return toSExpression(
+                    new Parser(scanner, createGrammar([])).parse(),
+                );
+            }
+            expect(inputErrorOf(() => parseWithoutOperators("1 2"))).toEqual({
+                message: 'expected the end of the input, but found "2"',
+                column: 3,
+            });
+            expect(inputErrorOf(() => parseWithoutOperators("(1 2)"))).toEqual({
+                message: 'expected ")", but found "2"',
+                column: 4,
             });
         });
 
@@ -178,7 +231,8 @@ describe("Parser", () => {
                 column: 5,
             });
             expect(inputErrorOf(() => parse("1 2 $"))).toEqual({
-                message: 'expected the end of the input, but found "2"',
+                message:
+                    'expected an operator or the end of the input, but found "2"',
                 column: 3,
             });
         });

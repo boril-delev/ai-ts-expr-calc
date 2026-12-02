@@ -1,9 +1,10 @@
 import { DEPTH_LIMITS, type DepthLimits } from "#/config/limits.ts";
 import { InputError } from "#/errors/input-error.ts";
 import type { Scanner } from "#/scanning/scanner.ts";
-import type { Token } from "#/scanning/token.ts";
+import type { Token, TokenKind } from "#/scanning/token.ts";
 import { DepthMeter } from "#/syntax-tree/depth-meter.ts";
 import type { Expression } from "#/syntax-tree/expression.ts";
+import { describeToken, describeTokenKind } from "./describe-token.ts";
 import { createGrammar, type Grammar } from "./grammar.ts";
 import { TokenStream } from "./token-stream.ts";
 
@@ -50,7 +51,16 @@ export class Parser {
      */
     parse(): Expression {
         const expression = this.parseExpression();
-        this.tokens.expect("end");
+        const token = this.tokens.peek();
+        // Each expression in parentheses consumes its own closing
+        // parenthesis, so one after the whole expression closes nothing.
+        if (token.kind === "close-paren") {
+            throw new InputError(
+                `unmatched ${describeToken(token)}`,
+                token.position,
+            );
+        }
+        this.expectAfterExpression("end");
         return expression;
     }
 
@@ -112,6 +122,31 @@ export class Parser {
         } finally {
             this.#nesting--;
         }
+    }
+
+    /**
+     * Consumes and returns the token of `kind` that ends an expression, such
+     * as the `)` after an expression in parentheses. It is meant for after
+     * `parseExpression` at the default precedence, which takes in every infix
+     * operator.
+     *
+     * @throws {InputError} If the next token is of another kind. An infix
+     *     operator could continue the expression there too, so the error says
+     *     that one was expected as well, such as
+     *     `expected an operator or ")", but found "2"`, unless the grammar has
+     *     none.
+     */
+    expectAfterExpression(kind: TokenKind): Token {
+        const expected = describeTokenKind(kind);
+        // TODO: If an operator is ever only a prefix operator, such as a
+        // square root, say which operators can go here, since "an operator"
+        // would take in one that can't.
+        return this.tokens.expect(
+            kind,
+            this.#grammar.infix.size > 0
+                ? `an operator or ${expected}`
+                : expected,
+        );
     }
 
     /**

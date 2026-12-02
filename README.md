@@ -19,7 +19,10 @@ An interactive REPL that calculates the result of arithmetic expressions.
 > 1 / 0
 Infinity
 > 1 + $
-error at column 5: unexpected character "$"
+col 5: error: unexpected character "$"
+> (1 + 2
+col 7: error: unclosed parenthesis
+col 1: note: parenthesis opened here
 > quit
 ```
 
@@ -94,9 +97,9 @@ operations can nest at most 1,000 levels deep:
 Input nested too deeply is an error at the start of the expression that is
 nested too deeply, or at the operator that nests the operations too deeply.
 For example, a number in 1,001 pairs of parentheses prints
-`error at column 1002: expression is nested too deeply`, and
+`col 1002: error: expression is nested too deeply`, and
 `1 + 1 + ... + 1` with 1,001 additions prints
-`error at column 4003: operations are nested too deeply`.
+`col 4003: error: operations are nested too deeply`.
 
 ### Results
 
@@ -111,8 +114,16 @@ A result too large for a 64-bit float is `Infinity`, so `10 ** 400` prints
 ### Errors
 
 Invalid input, including an empty line, prints an error along with its
-position (the column where the error was found, counting from 1), such as
-`error at column 5: unexpected character "$"` for `1 + $`.
+position (the column where the error was found, counting from 1), as
+`col <column>: error: <message>`, such as
+`col 5: error: unexpected character "$"` for `1 + $`.
+
+Notes can follow an error, each on a line of its own, as
+`col <column>: note: <message>`. They point to other places in the input that
+the error is about. For example, a parenthesis that is never closed is an error
+at the end of the input, with a note at the parenthesis: `(1 + 2` prints
+`col 7: error: unclosed parenthesis`, then
+`col 1: note: parenthesis opened here`.
 
 Columns count Unicode code points, so `🙂` is one column, but `é` written as
 `e` and a combining accent is two. An error message shows a character that

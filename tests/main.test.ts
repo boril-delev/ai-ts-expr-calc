@@ -21,7 +21,7 @@ function runMain(input: string): {
 describe("main", () => {
     it("runs the REPL on stdin and stdout", () => {
         expect(runMain("1 + 2 * 3\n1 + $\nquit\n")).toEqual({
-            stdout: '> 7\n> error at column 5: unexpected character "$"\n> ',
+            stdout: '> 7\n> col 5: error: unexpected character "$"\n> ',
             stderr: "",
             status: 0,
         });

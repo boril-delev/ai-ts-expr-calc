@@ -9,7 +9,7 @@ through all three, and the REPL reads the lines and prints their results.
        ┌────────────────────── Calculator ───────────────────────┐
 line → Source → Scanner → tokens → Parser → Expression → Evaluator → number
                    └→ InputError ←───┘
-                      (message + Position)
+                      (message + Position + Notes)
 ```
 
 ## Folders
@@ -29,7 +29,8 @@ through the `#tests/` alias:
   and shows one as an S-expression, such as `(add 1 (negate 2))`, with
   `toSExpression`.
 - `input-error.ts` has `inputErrorOf`, which returns the message and column of
-  the `InputError` that a function throws.
+  the `InputError` that a function throws, and those of its notes, if it has
+  any.
 - `output.ts` has `Output`, a stream that collects what is written to it.
 - `repl.ts` has `session`, which runs a REPL on some input and returns what it
   wrote.
@@ -44,7 +45,8 @@ src/
 │   └── syntax.ts                        Every character and text of the syntax
 ├── errors/
 │   ├── describe-code-point.ts           How an error message shows a code point
-│   └── input-error.ts                   InputError, an error in the input
+│   ├── input-error.ts                   InputError, an error in the input
+│   └── note.ts                          Note, another place an error points to
 ├── source/
 │   ├── position.ts                      Position, a column in the input
 │   └── source.ts                        Source, the input line as code points
@@ -120,8 +122,15 @@ characters. So the tests check the counting where it shows: in `Source`, in
 `InputError` is the only error that the user is meant to see: an error in the
 input, with the `Position` where it was found. Its message leaves out the
 position, starts in lowercase and has no final period, so that the REPL can
-print both, such as `error at column 3: unexpected character "$"`. A message
-shows a code point with `describeCodePoint`: in quotes if it is visible, and
+print both, such as `col 3: error: unexpected character "$"`.
+
+An `InputError` can also have notes. Each is a `Note`, with a message and a
+`Position` of its own, that points to another place in the input that the
+error is about, such as the `(` of an unclosed parenthesis. Its message follows
+the same rules, and the REPL prints it on a line of its own after the error,
+such as `col 1: note: parenthesis opened here`.
+
+A message shows a code point with `describeCodePoint`: in quotes if it is visible, and
 otherwise by its value, such as `U+200B`. Any other error, such as the
 `RangeError` that `Source` and `Cursor` throw for an index outside the source,
 is a bug, and ends the REPL with its stack trace.
@@ -206,7 +215,8 @@ of the input.
 
 The parser and its parselets share a `TokenStream`, much as the token scanners
 share a `Cursor`. It holds the one token of lookahead, and `expect` consumes a
-token of a given kind or throws an `InputError`.
+token of a given kind or throws an `InputError` that says what was expected:
+that kind, or what the caller tells it.
 
 To parse another kind of construct, such as a function call, write a parselet
 for it and add it to the grammar in `createGrammar`. Like the token scanners,
@@ -251,11 +261,34 @@ associativity, so they also cover a new operator, or a change to the levels.
 ### Parse errors
 
 A parse error says what the parser expected and what it found instead, at the
-position of the token it found, such as `expected ")", but found "2"`.
+position of the token it found, such as `expected an expression, but found ")"`.
 `describeToken` shows the token by its text in quotes, or as "the end of the
 input". `describeTokenKind` shows an expected kind of token by the text of the
 symbol that makes it, which it looks up in `SYMBOLS`, so that the parser never
 contains a symbol's text.
+
+An expression ends with a token of its own: the whole input with the end of
+the input, which `Parser.parse` expects, and an expression in parentheses with
+`)`, which `GroupParselet` expects. Both parse the expression at precedence 0,
+which takes in every infix operator, so an operator could also go where they
+expect that token. They expect it with `Parser.expectAfterExpression`, whose
+error says so, such as `expected an operator or ")", but found "2"`, unless the
+grammar has no infix operators.
+
+When the parentheses don't match, each of the two finds the token that ends
+the other instead, and they mirror each other:
+
+- Each expression in parentheses consumes its own `)`, so a `)` after the
+  whole expression closes nothing. `Parser.parse` rejects it as
+  `unmatched ")"`.
+- The end of the input after an expression in parentheses leaves the
+  parenthesis open. `GroupParselet` rejects it as an `unclosed parenthesis` at
+  the end of the input, with a note at the `(`. Of several unclosed
+  parentheses, the innermost one is reported, since its parselet finds the end
+  of the input first.
+
+Where an expression is expected, a `)` is a token that can't start one, even
+if it closes nothing, so `1 + )` is `expected an expression, but found ")"`.
 
 ### Depth limits
 
@@ -336,8 +369,8 @@ rather than the stages themselves.
 - `Repl` is the handler. If the line is a command, with any whitespace around
   it, it runs the command. Otherwise, it has its `Calculator` calculate the
   line, and prints the result with `formatResult`, or the `InputError` with
-  `formatError`. Results and errors go to the same output, so they stay in
-  order.
+  `formatError`, which puts each of the error's notes on a line of its own
+  after it. Results and errors go to the same output, so they stay in order.
 
 `config/repl.ts` holds the prompt and the commands. `COMMANDS` maps the text of
 each command to what it does, as `SYMBOLS` does for symbols. To add a command,

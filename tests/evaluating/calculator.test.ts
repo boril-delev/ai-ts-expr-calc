@@ -42,12 +42,23 @@ describe("Calculator", () => {
         it.each([
             ["", "expected an expression, but found the end of the input", 1],
             ["1 + $", 'unexpected character "$"', 5],
-            ["1 2", 'expected the end of the input, but found "2"', 3],
-            ["(1 + 2", 'expected ")", but found the end of the input', 7],
+            [
+                "1 2",
+                'expected an operator or the end of the input, but found "2"',
+                3,
+            ],
         ])("rejects %j: %s at column %i", (line, message, column) => {
             expect(inputErrorOf(() => calculate(line))).toEqual({
                 message,
                 column,
+            });
+        });
+
+        it("rejects an unclosed parenthesis, with a note at the parenthesis", () => {
+            expect(inputErrorOf(() => calculate("(1 + 2"))).toEqual({
+                message: "unclosed parenthesis",
+                column: 7,
+                notes: [{ message: "parenthesis opened here", column: 1 }],
             });
         });
     });
