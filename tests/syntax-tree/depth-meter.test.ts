@@ -1,26 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DepthMeter } from "#/syntax-tree/depth-meter.ts";
-import type {
-    BinaryOperator,
-    Expression,
-    UnaryOperator,
-} from "#/syntax-tree/expression.ts";
-
-function number(value: number): Expression {
-    return { kind: "number", value };
-}
-
-function unary(operator: UnaryOperator, operand: Expression): Expression {
-    return { kind: "unary", operator, operand };
-}
-
-function binary(
-    operator: BinaryOperator,
-    left: Expression,
-    right: Expression,
-): Expression {
-    return { kind: "binary", operator, left, right };
-}
+import { binary, number, unary } from "#tests/helpers/syntax-tree.ts";
 
 describe("DepthMeter", () => {
     it("measures a number as 0 levels deep", () => {

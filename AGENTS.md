@@ -43,11 +43,12 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
   `type Associativity = "left" | "right"`. Comment only what the code doesn't
   already say, such as a constraint, an edge case or the reason for a choice.
 - The code uses ES modules, and imports include the `.ts` extension. Import
-  from parent folders through the `#/` alias for `src/`, for example
-  `import { foo } from "#/foo.ts";`, not with `../`. Relative imports (`./`)
-  are for the same folder and below. The linter enforces this.
-- Imports are grouped, in this order: `node:` built-ins, packages, `#/`
-  imports, then relative imports, with no blank lines between the groups.
+  from parent folders through the `#/` alias for `src/` (or the `#tests/` alias
+  for `tests/`), for example `import { foo } from "#/foo.ts";`, not with
+  `../`. Relative imports (`./`) are for the same folder and below. The linter
+  enforces this.
+- Imports are grouped, in this order: `node:` built-ins, packages, `#/` and
+  `#tests/` imports, then relative imports, with no blank lines between them.
   Within a group, they are sorted by path, and the names in braces are sorted
   too, ignoring case. The linter enforces this: `npm run lint` sorts them, and
   `npm run check` fails if they aren't sorted.
@@ -57,7 +58,9 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
 - Tests use Vitest and live in `tests/`, in the same folders as the code they
   test: `src/foo/bar.ts` is tested by `tests/foo/bar.test.ts`. They import the
   code through the `#/` alias. Import `describe`, `it`, `expect`, etc. from
-  `vitest`.
+  `vitest`. A helper that more than one test file needs goes in
+  `tests/helpers/` rather than being copied, and the tests import it through
+  the `#tests/` alias, such as `#tests/helpers/input-error.ts`.
 - `src/main.ts` is the entry point.
 
 ## Behavior

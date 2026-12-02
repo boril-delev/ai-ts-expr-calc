@@ -4,24 +4,10 @@ import { TokenStream } from "#/parsing/token-stream.ts";
 import { Scanner } from "#/scanning/scanner.ts";
 import type { TokenKind } from "#/scanning/token.ts";
 import { Source } from "#/source/source.ts";
+import { inputErrorOf } from "#tests/helpers/input-error.ts";
 
 function tokensOf(text: string): TokenStream {
     return new TokenStream(new Scanner(new Source(text)));
-}
-
-function inputErrorOf(action: () => unknown): {
-    message: string;
-    column: number;
-} {
-    try {
-        action();
-    } catch (error) {
-        if (error instanceof InputError) {
-            return { message: error.message, column: error.position.column };
-        }
-        throw error;
-    }
-    throw new Error("The action did not throw");
 }
 
 describe("TokenStream", () => {

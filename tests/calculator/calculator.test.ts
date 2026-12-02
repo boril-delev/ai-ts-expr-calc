@@ -2,21 +2,10 @@ import { describe, expect, it } from "vitest";
 import { Calculator } from "#/calculator/calculator.ts";
 import { DEPTH_LIMITS } from "#/config/limits.ts";
 import { InputError } from "#/errors/input-error.ts";
+import { inputErrorOf } from "#tests/helpers/input-error.ts";
 
 function calculate(line: string): number {
     return new Calculator().calculate(line);
-}
-
-function calculationError(line: string): { message: string; column: number } {
-    try {
-        calculate(line);
-    } catch (error) {
-        if (error instanceof InputError) {
-            return { message: error.message, column: error.position.column };
-        }
-        throw error;
-    }
-    throw new Error(`Calculating ${JSON.stringify(line)} did not throw`);
 }
 
 describe("Calculator", () => {
@@ -56,7 +45,10 @@ describe("Calculator", () => {
             ["1 2", 'expected the end of the input, but found "2"', 3],
             ["(1 + 2", 'expected ")", but found the end of the input', 7],
         ])("rejects %j: %s at column %i", (line, message, column) => {
-            expect(calculationError(line)).toEqual({ message, column });
+            expect(inputErrorOf(() => calculate(line))).toEqual({
+                message,
+                column,
+            });
         });
     });
 
@@ -111,7 +103,10 @@ describe("Calculator", () => {
         ])(
             "rejects %s, rather than overflowing the call stack",
             (_, line, message, column) => {
-                expect(calculationError(line)).toEqual({ message, column });
+                expect(inputErrorOf(() => calculate(line))).toEqual({
+                    message,
+                    column,
+                });
             },
         );
     });

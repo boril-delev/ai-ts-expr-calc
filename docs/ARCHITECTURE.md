@@ -17,7 +17,15 @@ line → Source → Scanner → tokens → Parser → Expression → Evaluator �
 `src/main.ts` is the entry point, and the rest of `src/` is split into
 folders. Each module with logic is tested by a `.test.ts` file at the same path
 in `tests/`, such as `tests/scanning/cursor.test.ts` for
-`src/scanning/cursor.ts`.
+`src/scanning/cursor.ts`. What several test files share is in `tests/helpers/`,
+which they import through the `#tests/` alias:
+
+- `syntax-tree.ts` builds syntax trees with `number`, `unary` and `binary`,
+  and shows one as an S-expression, such as `(add 1 (negate 2))`, with
+  `toSExpression`.
+- `input-error.ts` has `inputErrorOf`, which returns the message and column of
+  the `InputError` that a function throws.
+- `output.ts` has `Output`, a stream that collects what is written to it.
 
 ```text
 src/

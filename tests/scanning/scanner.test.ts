@@ -5,6 +5,7 @@ import type { Token, TokenKind } from "#/scanning/token.ts";
 import { NumberScanner } from "#/scanning/token-scanners/number-scanner.ts";
 import type { TokenScanner } from "#/scanning/token-scanners/token-scanner.ts";
 import { Source } from "#/source/source.ts";
+import { inputErrorOf } from "#tests/helpers/input-error.ts";
 
 /** Scans `text`, up to and including the end token. */
 function scanAll(text: string): Token[] {
@@ -20,18 +21,6 @@ function scanAll(text: string): Token[] {
 
 function kinds(text: string): TokenKind[] {
     return scanAll(text).map((token) => token.kind);
-}
-
-function scanError(text: string): { message: string; column: number } {
-    try {
-        scanAll(text);
-    } catch (error) {
-        if (error instanceof InputError) {
-            return { message: error.message, column: error.position.column };
-        }
-        throw error;
-    }
-    throw new Error(`Scanning ${JSON.stringify(text)} did not throw`);
 }
 
 describe("Scanner", () => {
@@ -138,11 +127,16 @@ describe("Scanner", () => {
             // A token scanner's error is at its column in the line.
             ["2 + 5.", 'expected a digit after "."', 6],
         ])("rejects %j: %s at column %i", (text, message, column) => {
-            expect(scanError(text)).toEqual({ message, column });
+            expect(inputErrorOf(() => scanAll(text))).toEqual({
+                message,
+                column,
+            });
         });
 
         it("rejects a number too large for a 64-bit float, at its first digit", () => {
-            expect(scanError(`2 + ${"9".repeat(400)}`)).toEqual({
+            expect(
+                inputErrorOf(() => scanAll(`2 + ${"9".repeat(400)}`)),
+            ).toEqual({
                 message: "number is too large",
                 column: 5,
             });

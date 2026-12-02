@@ -1,44 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { DEPTH_LIMITS, type DepthLimits } from "#/config/limits.ts";
-import { InputError } from "#/errors/input-error.ts";
 import { createGrammar } from "#/parsing/grammar.ts";
 import { Parser } from "#/parsing/parser.ts";
 import { Scanner } from "#/scanning/scanner.ts";
 import { Source } from "#/source/source.ts";
-import type { Expression } from "#/syntax-tree/expression.ts";
+import { inputErrorOf } from "#tests/helpers/input-error.ts";
+import { toSExpression } from "#tests/helpers/syntax-tree.ts";
 
 function parserOf(text: string): Parser {
     return new Parser(new Scanner(new Source(text)));
 }
 
-function toSExpression(expression: Expression): string {
-    switch (expression.kind) {
-    case "number":
-        return String(expression.value);
-    case "unary":
-        return `(${expression.operator} ${toSExpression(expression.operand)})`;
-    case "binary": {
-        const left = toSExpression(expression.left);
-        const right = toSExpression(expression.right);
-        return `(${expression.operator} ${left} ${right})`;
-    }
-    }
-}
-
 function parse(text: string): string {
     return toSExpression(parserOf(text).parse());
-}
-
-function parseError(text: string): { message: string; column: number } {
-    try {
-        parse(text);
-    } catch (error) {
-        if (error instanceof InputError) {
-            return { message: error.message, column: error.position.column };
-        }
-        throw error;
-    }
-    throw new Error(`Parsing ${JSON.stringify(text)} did not throw`);
 }
 
 describe("Parser", () => {
@@ -175,26 +149,29 @@ describe("Parser", () => {
             ["(1))", 'expected the end of the input, but found ")"', 4],
             ["2 (3)", 'expected the end of the input, but found "("', 3],
         ])("rejects %j: %s at column %i", (text, message, column) => {
-            expect(parseError(text)).toEqual({ message, column });
+            expect(inputErrorOf(() => parse(text))).toEqual({
+                message,
+                column,
+            });
         });
 
         it("reports the first error, without scanning past it", () => {
-            expect(parseError("1 + * $")).toEqual({
+            expect(inputErrorOf(() => parse("1 + * $"))).toEqual({
                 message: 'expected an expression, but found "*"',
                 column: 5,
             });
-            expect(parseError("1 2 $")).toEqual({
+            expect(inputErrorOf(() => parse("1 2 $"))).toEqual({
                 message: 'expected the end of the input, but found "2"',
                 column: 3,
             });
         });
 
         it("passes on the scanner's errors", () => {
-            expect(parseError("1 + $")).toEqual({
+            expect(inputErrorOf(() => parse("1 + $"))).toEqual({
                 message: 'unexpected character "$"',
                 column: 5,
             });
-            expect(parseError("(2 + 5.")).toEqual({
+            expect(inputErrorOf(() => parse("(2 + 5."))).toEqual({
                 message: 'expected a digit after "."',
                 column: 7,
             });
@@ -207,24 +184,6 @@ describe("Parser", () => {
             return toSExpression(
                 new Parser(scanner, createGrammar(), limits).parse(),
             );
-        }
-
-        function parseErrorWithin(
-            limits: DepthLimits,
-            text: string,
-        ): { message: string; column: number } {
-            try {
-                parseWithin(limits, text);
-            } catch (error) {
-                if (error instanceof InputError) {
-                    return {
-                        message: error.message,
-                        column: error.position.column,
-                    };
-                }
-                throw error;
-            }
-            throw new Error(`Parsing ${JSON.stringify(text)} did not throw`);
         }
 
         describe("nesting", () => {
@@ -243,7 +202,9 @@ describe("Parser", () => {
                 const limits = { nesting: depth, tree: 100 };
                 expect(() => parseWithin(limits, text)).not.toThrow();
                 expect(
-                    parseErrorWithin({ ...limits, nesting: depth - 1 }, text),
+                    inputErrorOf(() =>
+                        parseWithin({ ...limits, nesting: depth - 1 }, text),
+                    ),
                 ).toMatchObject({ message: "expression is nested too deeply" });
             });
 
@@ -258,7 +219,9 @@ describe("Parser", () => {
                 "rejects %j, which nests 3 levels deep, at column %i",
                 (text, column) => {
                     expect(
-                        parseErrorWithin({ nesting: 2, tree: 100 }, text),
+                        inputErrorOf(() =>
+                            parseWithin({ nesting: 2, tree: 100 }, text),
+                        ),
                     ).toEqual({
                         message: "expression is nested too deeply",
                         column,
@@ -268,7 +231,9 @@ describe("Parser", () => {
 
             it("rejects an expression nested too deeply before scanning past its first token", () => {
                 expect(
-                    parseErrorWithin({ nesting: 2, tree: 100 }, "(((1 $"),
+                    inputErrorOf(() =>
+                        parseWithin({ nesting: 2, tree: 100 }, "(((1 $"),
+                    ),
                 ).toEqual({
                     message: "expression is nested too deeply",
                     column: 4,
@@ -289,7 +254,9 @@ describe("Parser", () => {
                 const limits = { nesting: 100, tree: depth };
                 expect(() => parseWithin(limits, text)).not.toThrow();
                 expect(
-                    parseErrorWithin({ ...limits, tree: depth - 1 }, text),
+                    inputErrorOf(() =>
+                        parseWithin({ ...limits, tree: depth - 1 }, text),
+                    ),
                 ).toMatchObject({
                     message: "operations are nested too deeply",
                 });
@@ -306,7 +273,9 @@ describe("Parser", () => {
                 "rejects %j, whose operations nest 3 levels deep, at column %i",
                 (text, column) => {
                     expect(
-                        parseErrorWithin({ nesting: 100, tree: 2 }, text),
+                        inputErrorOf(() =>
+                            parseWithin({ nesting: 100, tree: 2 }, text),
+                        ),
                     ).toEqual({
                         message: "operations are nested too deeply",
                         column,
@@ -316,9 +285,8 @@ describe("Parser", () => {
 
             it("measures an operation once its operands are parsed, so it finds an error in them first", () => {
                 expect(
-                    parseErrorWithin(
-                        { nesting: 100, tree: 2 },
-                        "1 + 2 + 3 + $",
+                    inputErrorOf(() =>
+                        parseWithin({ nesting: 100, tree: 2 }, "1 + 2 + 3 + $"),
                     ),
                 ).toEqual({ message: 'unexpected character "$"', column: 13 });
             });
@@ -337,7 +305,9 @@ describe("Parser", () => {
             it("lets expressions nest DEPTH_LIMITS.nesting levels deep", () => {
                 const { nesting } = DEPTH_LIMITS;
                 expect(parse(nestedParentheses(nesting))).toBe("1");
-                expect(parseError(nestedParentheses(nesting + 1))).toEqual({
+                expect(
+                    inputErrorOf(() => parse(nestedParentheses(nesting + 1))),
+                ).toEqual({
                     message: "expression is nested too deeply",
                     column: nesting + 2,
                 });
@@ -346,7 +316,7 @@ describe("Parser", () => {
             it("lets operations nest DEPTH_LIMITS.tree levels deep", () => {
                 const { tree } = DEPTH_LIMITS;
                 expect(() => parse(additions(tree))).not.toThrow();
-                expect(parseError(additions(tree + 1))).toEqual({
+                expect(inputErrorOf(() => parse(additions(tree + 1)))).toEqual({
                     message: "operations are nested too deeply",
                     column: 4 * (tree + 1) - 1,
                 });

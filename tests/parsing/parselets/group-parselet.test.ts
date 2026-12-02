@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { InputError } from "#/errors/input-error.ts";
 import type { Grammar } from "#/parsing/grammar.ts";
 import { GroupParselet } from "#/parsing/parselets/group-parselet.ts";
 import { InfixOperatorParselet } from "#/parsing/parselets/infix-operator-parselet.ts";
@@ -9,7 +8,8 @@ import { Parser } from "#/parsing/parser.ts";
 import { Scanner } from "#/scanning/scanner.ts";
 import type { TokenKind } from "#/scanning/token.ts";
 import { Source } from "#/source/source.ts";
-import type { Expression } from "#/syntax-tree/expression.ts";
+import { inputErrorOf } from "#tests/helpers/input-error.ts";
+import { toSExpression } from "#tests/helpers/syntax-tree.ts";
 
 /** Numbers, groups, and `*` and `-`, with `*` binding more tightly. */
 const GRAMMAR: Grammar = {
@@ -23,35 +23,9 @@ const GRAMMAR: Grammar = {
     ]),
 };
 
-function toSExpression(expression: Expression): string {
-    switch (expression.kind) {
-    case "number":
-        return String(expression.value);
-    case "unary":
-        return `(${expression.operator} ${toSExpression(expression.operand)})`;
-    case "binary": {
-        const left = toSExpression(expression.left);
-        const right = toSExpression(expression.right);
-        return `(${expression.operator} ${left} ${right})`;
-    }
-    }
-}
-
 function parse(text: string): string {
     const parser = new Parser(new Scanner(new Source(text)), GRAMMAR);
     return toSExpression(parser.parse());
-}
-
-function parseError(text: string): { message: string; column: number } {
-    try {
-        parse(text);
-    } catch (error) {
-        if (error instanceof InputError) {
-            return { message: error.message, column: error.position.column };
-        }
-        throw error;
-    }
-    throw new Error(`Parsing ${JSON.stringify(text)} did not throw`);
 }
 
 describe("GroupParselet", () => {
@@ -78,6 +52,6 @@ describe("GroupParselet", () => {
         ["(1 2)", 'expected ")", but found "2"', 4],
         ["()", 'expected an expression, but found ")"', 2],
     ])("rejects %j: %s at column %i", (text, message, column) => {
-        expect(parseError(text)).toEqual({ message, column });
+        expect(inputErrorOf(() => parse(text))).toEqual({ message, column });
     });
 });

@@ -4,21 +4,7 @@ import { createGrammar, type Grammar } from "#/parsing/grammar.ts";
 import { Parser } from "#/parsing/parser.ts";
 import { Scanner } from "#/scanning/scanner.ts";
 import { Source } from "#/source/source.ts";
-import type { Expression } from "#/syntax-tree/expression.ts";
-
-function toSExpression(expression: Expression): string {
-    switch (expression.kind) {
-    case "number":
-        return String(expression.value);
-    case "unary":
-        return `(${expression.operator} ${toSExpression(expression.operand)})`;
-    case "binary": {
-        const left = toSExpression(expression.left);
-        const right = toSExpression(expression.right);
-        return `(${expression.operator} ${left} ${right})`;
-    }
-    }
-}
+import { toSExpression } from "#tests/helpers/syntax-tree.ts";
 
 function parse(text: string, grammar: Grammar): string {
     const parser = new Parser(new Scanner(new Source(text)), grammar);

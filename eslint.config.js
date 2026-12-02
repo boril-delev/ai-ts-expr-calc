@@ -28,12 +28,12 @@ export default defineConfig(
                         {
                             regex: "^\\.\\./",
                             message:
-                                'Import from parent folders through the #/ alias for src/, for example "#/foo.ts".',
+                                'Import from parent folders through the #/ alias for src/ or the #tests/ alias for tests/, for example "#/foo.ts".',
                         },
                         {
                             // TypeScript and Vitest accept `.js` for a `.ts`
                             // file, but Node.js does not.
-                            regex: "^(\\.|#)/.*\\.js$",
+                            regex: "^(\\.|#|#tests)/.*\\.js$",
                             message:
                                 "Use the .ts extension: Node.js runs the .ts files directly.",
                         },

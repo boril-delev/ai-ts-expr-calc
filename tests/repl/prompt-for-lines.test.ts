@@ -1,20 +1,7 @@
-import { Readable, Writable } from "node:stream";
+import { Readable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { promptForLines } from "#/repl/prompt-for-lines.ts";
-
-/** Collects what is written to it as text. */
-class Output extends Writable {
-    text = "";
-
-    override _write(
-        chunk: Buffer,
-        _encoding: BufferEncoding,
-        callback: () => void,
-    ): void {
-        this.text += chunk.toString();
-        callback();
-    }
-}
+import { Output } from "#tests/helpers/output.ts";
 
 /**
  * Prompts with "> " for the lines of an input that comes in `chunks`, and

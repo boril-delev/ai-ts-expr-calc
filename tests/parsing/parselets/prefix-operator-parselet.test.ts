@@ -8,7 +8,7 @@ import { Parser } from "#/parsing/parser.ts";
 import { Scanner } from "#/scanning/scanner.ts";
 import type { TokenKind } from "#/scanning/token.ts";
 import { Source } from "#/source/source.ts";
-import type { Expression } from "#/syntax-tree/expression.ts";
+import { toSExpression } from "#tests/helpers/syntax-tree.ts";
 
 /**
  * Numbers, and `+` and `-` as prefix operators of precedence 2. As infix
@@ -26,20 +26,6 @@ const GRAMMAR: Grammar = {
         ["plus", new InfixOperatorParselet("add", 1, "left")],
     ]),
 };
-
-function toSExpression(expression: Expression): string {
-    switch (expression.kind) {
-    case "number":
-        return String(expression.value);
-    case "unary":
-        return `(${expression.operator} ${toSExpression(expression.operand)})`;
-    case "binary": {
-        const left = toSExpression(expression.left);
-        const right = toSExpression(expression.right);
-        return `(${expression.operator} ${left} ${right})`;
-    }
-    }
-}
 
 function parse(text: string): string {
     const parser = new Parser(new Scanner(new Source(text)), GRAMMAR);

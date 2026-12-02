@@ -3,25 +3,9 @@ import { Evaluator } from "#/evaluating/evaluator.ts";
 import { OPERATIONS } from "#/evaluating/operations.ts";
 import type {
     BinaryOperator,
-    Expression,
     UnaryOperator,
 } from "#/syntax-tree/expression.ts";
-
-function number(value: number): Expression {
-    return { kind: "number", value };
-}
-
-function unary(operator: UnaryOperator, operand: Expression): Expression {
-    return { kind: "unary", operator, operand };
-}
-
-function binary(
-    operator: BinaryOperator,
-    left: Expression,
-    right: Expression,
-): Expression {
-    return { kind: "binary", operator, left, right };
-}
+import { binary, number, unary } from "#tests/helpers/syntax-tree.ts";
 
 describe("Evaluator", () => {
     it("evaluates a number to its value", () => {

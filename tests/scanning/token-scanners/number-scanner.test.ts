@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { InputError } from "#/errors/input-error.ts";
 import { Cursor } from "#/scanning/cursor.ts";
 import type { NumberToken } from "#/scanning/token.ts";
 import { NumberScanner } from "#/scanning/token-scanners/number-scanner.ts";
 import { Source } from "#/source/source.ts";
+import { inputErrorOf } from "#tests/helpers/input-error.ts";
 
 function scan(
     text: string,
@@ -12,21 +12,6 @@ function scan(
     const cursor = new Cursor(new Source(text));
     const token = scanner.scan(cursor);
     return { token, index: cursor.index };
-}
-
-function scanError(
-    text: string,
-    scanner = new NumberScanner(),
-): { message: string; column: number } {
-    try {
-        scan(text, scanner);
-    } catch (error) {
-        if (error instanceof InputError) {
-            return { message: error.message, column: error.position.column };
-        }
-        throw error;
-    }
-    throw new Error(`Scanning ${JSON.stringify(text)} did not throw`);
 }
 
 describe("NumberScanner", () => {
@@ -75,11 +60,13 @@ describe("NumberScanner", () => {
     });
 
     it("rejects a number too large for a 64-bit float, at its first digit", () => {
-        expect(scanError(`17976931348623159${"0".repeat(292)}`)).toEqual({
+        expect(
+            inputErrorOf(() => scan(`17976931348623159${"0".repeat(292)}`)),
+        ).toEqual({
             message: "number is too large",
             column: 1,
         });
-        expect(scanError("9".repeat(400))).toEqual({
+        expect(inputErrorOf(() => scan("9".repeat(400)))).toEqual({
             message: "number is too large",
             column: 1,
         });
@@ -93,7 +80,7 @@ describe("NumberScanner", () => {
     ])(
         "rejects %j, which has no digit after the decimal point",
         (text, column) => {
-            expect(scanError(text)).toEqual({
+            expect(inputErrorOf(() => scan(text))).toEqual({
                 message: 'expected a digit after "."',
                 column,
             });
@@ -113,7 +100,7 @@ describe("NumberScanner", () => {
             index: 4,
         });
         expect(scan("12", scanner)).toEqual({ token: undefined, index: 0 });
-        expect(scanError("b,", scanner)).toEqual({
+        expect(inputErrorOf(() => scan("b,", scanner))).toEqual({
             message: 'expected a digit after ","',
             column: 2,
         });

@@ -5,7 +5,8 @@
     "private": true,
     "type": "module",
     "imports": {
-        "#/*": "./src/*"
+        "#/*": "./src/*",
+        "#tests/*": "./tests/*"
     },
     "bin": {
         "expr-calc": "src/main.ts"
