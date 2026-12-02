@@ -1,6 +1,6 @@
 import { Calculator } from "#/calculator/calculator.ts";
 import { type Command, COMMANDS, PROMPT } from "#/config/repl.ts";
-import { WHITESPACE } from "#/config/syntax.ts";
+import { isWhitespace } from "#/config/syntax.ts";
 import { InputError } from "#/errors/input-error.ts";
 import { formatError } from "./format-error.ts";
 import { formatResult } from "./format-result.ts";
@@ -9,8 +9,6 @@ import { type LineOutcome, promptForLines } from "./prompt-for-lines.ts";
 const COMMANDS_BY_TEXT: ReadonlyMap<string, Command> = new Map(
     Object.entries(COMMANDS),
 );
-
-const WHITESPACE_CODE_POINTS: ReadonlySet<string> = new Set(WHITESPACE);
 
 /**
  * Prompts for lines, and runs each one that is a command. It calculates the
@@ -80,8 +78,4 @@ function trimWhitespace(line: string): string {
         (codePoint) => !isWhitespace(codePoint),
     );
     return codePoints.slice(start, end + 1).join("");
-}
-
-function isWhitespace(codePoint: string): boolean {
-    return WHITESPACE_CODE_POINTS.has(codePoint);
 }

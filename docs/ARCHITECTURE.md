@@ -86,6 +86,10 @@ there without changing the scanners. For example, adding `"×": "multiply"` to
 its part of the syntax as constructor arguments, which default to the config,
 so that tests can give it another syntax.
 
+The whitespace is checked with `isWhitespace`, by both the `Scanner`, which
+skips it between tokens, and the REPL, which ignores it around a command. So
+the two agree on what whitespace is, and it can change in one place.
+
 Tokens are told apart by their kind, not their text: the parser looks for a
 `"power"` token rather than for `**`. So a symbol's text can change, and a
 symbol can get alternatives, without changing the parser.

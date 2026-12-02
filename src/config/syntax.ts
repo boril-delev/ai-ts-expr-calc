@@ -29,4 +29,15 @@ export const DECIMAL_POINT = ".";
 
 // TODO: Also accept the rest of Unicode's whitespace (the White_Space
 // property), such as the no-break space and the ideographic space.
-export const WHITESPACE = " \t";
+const WHITESPACE = " \t";
+
+const WHITESPACE_CODE_POINTS: ReadonlySet<string> = new Set(WHITESPACE);
+
+/**
+ * The scanner skips whitespace between tokens, and the REPL ignores it around a
+ * command. Both check for it with this function, so that they agree on what
+ * whitespace is.
+ */
+export function isWhitespace(codePoint: string): boolean {
+    return WHITESPACE_CODE_POINTS.has(codePoint);
+}

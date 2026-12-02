@@ -1,4 +1,4 @@
-import { WHITESPACE } from "#/config/syntax.ts";
+import { isWhitespace } from "#/config/syntax.ts";
 import { describeCodePoint } from "#/errors/describe-code-point.ts";
 import { InputError } from "#/errors/input-error.ts";
 import type { Source } from "#/source/source.ts";
@@ -14,8 +14,6 @@ const TOKEN_SCANNERS: readonly TokenScanner[] = [
     new SymbolScanner(),
     new EndScanner(),
 ];
-
-const WHITESPACE_CODE_POINTS: ReadonlySet<string> = new Set(WHITESPACE);
 
 /**
  * Skips whitespace, then asks its token scanners, in order, to scan the next
@@ -63,8 +61,4 @@ export class Scanner {
             this.#cursor.position,
         );
     }
-}
-
-function isWhitespace(codePoint: string): boolean {
-    return WHITESPACE_CODE_POINTS.has(codePoint);
 }
