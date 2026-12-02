@@ -1,7 +1,7 @@
 /**
- * The REPL's texts: the prompt that it shows and the commands that it takes.
- * The REPL reads them from here, so they can change here without changing the
- * REPL.
+ * The REPL's texts: the messages and the prompt that it shows and the commands
+ * that it takes. The REPL reads them from here, so they can change here without
+ * changing the REPL.
  */
 
 export const PROMPT = "> ";
@@ -13,16 +13,29 @@ export const PROMPT = "> ";
  */
 export const COMMAND_PREFIX = ":";
 
-/**
- * The commands' names, without the prefix, each mapped to what the command
- * does. Several names can do the same thing. A name is made of command
- * letters.
- */
-export const COMMANDS = {
-    quit: "quit",
-} as const;
+/** What a command does. */
+export type Command = "help" | "quit";
 
-export type Command = (typeof COMMANDS)[keyof typeof COMMANDS];
+export interface CommandInfo {
+    readonly command: Command;
+    /** What the help says that the command does. */
+    readonly description: string;
+}
+
+/**
+ * The commands, by name, without the prefix, in the order that the help lists
+ * them. Several names can do the same thing. A name is made of command letters.
+ */
+export const COMMANDS: Readonly<Record<string, CommandInfo>> = {
+    help: { command: "help", description: "show this help" },
+    quit: { command: "quit", description: "quit" },
+};
+
+/** The REPL prints it once, when it starts. */
+export const INITIAL_MESSAGE = `Type "${COMMAND_PREFIX}help" for help or "${COMMAND_PREFIX}quit" to quit.`;
+
+/** The error for an unknown command ends with it. */
+export const HELP_HINT = `type "${COMMAND_PREFIX}help" for a list of commands`;
 
 const COMMAND_LETTER = /^\p{L}$/u;
 

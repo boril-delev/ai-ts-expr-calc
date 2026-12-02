@@ -1,15 +1,17 @@
-import { type Command, PROMPT } from "#/config/repl.ts";
+import { type Command, INITIAL_MESSAGE, PROMPT } from "#/config/repl.ts";
 import { InputError } from "#/errors/input-error.ts";
 import { Calculator } from "#/evaluating/calculator.ts";
 import { Source } from "#/source/source.ts";
 import { formatError } from "./format-error.ts";
+import { formatHelp } from "./format-help.ts";
 import { formatResult } from "./format-result.ts";
 import { parseCommand } from "./parse-command.ts";
 import { type LineOutcome, promptForLines } from "./prompt-for-lines.ts";
 
 /**
- * Prompts for lines, and runs each one that is a command. It calculates the
- * others, and prints their results. It prints the errors in both.
+ * Prints the initial message, then prompts for lines, and runs each one that is
+ * a command. It calculates the others, and prints their results. It prints the
+ * errors in both.
  */
 export class Repl {
     readonly #input: NodeJS.ReadableStream;
@@ -20,6 +22,7 @@ export class Repl {
 
     /** What each command does. TypeScript rejects a command without one. */
     readonly #actions: Readonly<Record<Command, () => LineOutcome>> = {
+        help: () => this.#print(formatHelp()),
         quit: () => "stop",
     };
 
@@ -39,6 +42,9 @@ export class Repl {
      * REPL, and the promise rejects with it.
      */
     run(): Promise<void> {
+        // If the output is closed already, its error comes after this write,
+        // by when promptForLines listens for it.
+        this.#print(INITIAL_MESSAGE);
         return promptForLines(this.#input, this.#output, PROMPT, (line) =>
             this.#handleLine(line),
         );

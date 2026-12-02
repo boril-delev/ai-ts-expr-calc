@@ -7,8 +7,9 @@ import type { SymbolKind } from "./syntax.ts";
 /**
  * The calculator's operators: what each one does, how tightly it binds and,
  * for an infix operator, how a chain of them groups. The parser builds its
- * operator parselets from here, so operators can be added, removed or given
- * another precedence here without changing the parser.
+ * operator parselets from here, and the help its list of operators, so
+ * operators can be added, removed or given another precedence here without
+ * changing either.
  */
 
 export type OperatorLevel = PrefixOperatorLevel | InfixOperatorLevel;
@@ -59,3 +60,16 @@ export const OPERATOR_LEVELS: readonly OperatorLevel[] = [
         operators: { plus: "add", minus: "subtract" },
     },
 ];
+
+/** What the help calls each operator. */
+export const OPERATOR_NAMES: Readonly<
+    Record<UnaryOperator | BinaryOperator, string>
+> = {
+    plus: "unary plus",
+    negate: "unary minus",
+    add: "addition",
+    subtract: "subtraction",
+    multiply: "multiplication",
+    divide: "division",
+    power: "exponentiation",
+};

@@ -1,4 +1,4 @@
-import { type SymbolKind, SYMBOLS } from "#/config/syntax.ts";
+import { type SymbolKind, symbolOf, SYMBOLS } from "#/config/syntax.ts";
 import type { Token, TokenKind } from "#/scanning/token.ts";
 
 const END_OF_INPUT = "the end of the input";
@@ -28,20 +28,8 @@ export function describeTokenKind(
     case "end":
         return END_OF_INPUT;
     default:
-        return describeSymbolKind(kind, symbols);
+        // TODO: Show every symbol that makes `kind`, such as `"*" or "×"`, if
+        // a kind ever has more than one.
+        return `"${symbolOf(kind, symbols)}"`;
     }
-}
-
-// TODO: Show every symbol that makes `kind`, such as `"*" or "×"`, if a kind
-// ever has more than one.
-function describeSymbolKind(
-    kind: SymbolKind,
-    symbols: Readonly<Record<string, SymbolKind>>,
-): string {
-    for (const [text, symbolKind] of Object.entries(symbols)) {
-        if (symbolKind === kind) {
-            return `"${text}"`;
-        }
-    }
-    throw new Error(`no symbol makes "${kind}" tokens`);
 }

@@ -1,7 +1,9 @@
 import {
     type Command,
     COMMAND_PREFIX,
+    type CommandInfo,
     COMMANDS,
+    HELP_HINT,
     isCommandLetter,
 } from "#/config/repl.ts";
 import { isWhitespace } from "#/config/syntax.ts";
@@ -9,7 +11,7 @@ import { InputError } from "#/errors/input-error.ts";
 import { Cursor } from "#/scanning/cursor.ts";
 import type { Source } from "#/source/source.ts";
 
-const COMMANDS_BY_NAME: ReadonlyMap<string, Command> = new Map(
+const COMMANDS_BY_NAME: ReadonlyMap<string, CommandInfo> = new Map(
     Object.entries(COMMANDS),
 );
 
@@ -36,14 +38,17 @@ export function parseCommand(line: Source): CommandCall | undefined {
     cursor.advance();
     const nameStart = cursor.index;
     cursor.skipWhile(isCommandLetter);
-    const command = COMMANDS_BY_NAME.get(cursor.textFrom(nameStart));
+    const info = COMMANDS_BY_NAME.get(cursor.textFrom(nameStart));
     const text = cursor.textFrom(start);
-    if (command === undefined) {
-        throw new InputError(`unknown command "${text}"`, position);
+    if (info === undefined) {
+        throw new InputError(
+            `unknown command "${text}"; ${HELP_HINT}`,
+            position,
+        );
     }
     cursor.skipWhile(isWhitespace);
     if (!cursor.isAtEnd) {
         throw new InputError(`"${text}" takes no argument`, cursor.position);
     }
-    return { command };
+    return { command: info.command };
 }

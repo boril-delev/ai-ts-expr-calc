@@ -35,7 +35,7 @@ describe("parseCommand", () => {
         "rejects %j as the unknown command %j, at column %i",
         (line, text, column) => {
             expect(inputErrorOf(() => parseCommand(new Source(line)))).toEqual({
-                message: `unknown command "${text}"`,
+                message: `unknown command "${text}"; type ":help" for a list of commands`,
                 column,
             });
         },

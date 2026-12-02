@@ -32,8 +32,8 @@ through the `#tests/` alias:
   the `InputError` that a function throws, and those of its notes, if it has
   any.
 - `output.ts` has `Output`, a stream that collects what is written to it.
-- `repl.ts` has `session`, which runs a REPL on some input and returns what it
-  wrote.
+- `repl.ts` has `wholeSession`, which runs a REPL on some input and returns what
+  it wrote, and `session`, which leaves out the initial message.
 
 ```text
 src/
@@ -41,7 +41,7 @@ src/
 ├── config/
 │   ├── limits.ts                        How deeply the input can nest
 │   ├── operators.ts                     The operators, by level of precedence
-│   ├── repl.ts                          The REPL's prompt and commands
+│   ├── repl.ts                          The REPL's messages, prompt and commands
 │   └── syntax.ts                        Every character and text of the syntax
 ├── errors/
 │   ├── describe-code-point.ts           How an error message shows a code point
@@ -79,6 +79,7 @@ src/
 │   └── operations.ts                    How each operator calculates its result
 └── repl/
     ├── format-error.ts                  How the REPL prints an InputError
+    ├── format-help.ts                   How the REPL prints its help
     ├── format-result.ts                 How the REPL prints a result
     ├── parse-command.ts                 parseCommand, which parses a command
     ├── prompt-for-lines.ts              promptForLines, the loop that reads lines
@@ -249,8 +250,8 @@ rules follow from that:
 
 To add an operator, add its symbol to `SYMBOLS`, what it does to
 `UnaryOperator` or `BinaryOperator` in the syntax tree, both its kind of token
-and what it does to a level of `OPERATOR_LEVELS`, and how to calculate it to
-`OPERATIONS` in the evaluator.
+and what it does to a level of `OPERATOR_LEVELS`, what the help calls it to
+`OPERATOR_NAMES`, and how to calculate it to `OPERATIONS` in the evaluator.
 
 The parser's tests also check these rules on syntax trees that fast-check
 generates from numbers and the operators of `OPERATOR_LEVELS`. A printer in the
@@ -265,8 +266,8 @@ A parse error says what the parser expected and what it found instead, at the
 position of the token it found, such as `expected an expression, but found ")"`.
 `describeToken` shows the token by its text in quotes, or as "the end of the
 input". `describeTokenKind` shows an expected kind of token by the text of the
-symbol that makes it, which it looks up in `SYMBOLS`, so that the parser never
-contains a symbol's text.
+symbol that makes it, which it looks up in `SYMBOLS` with `symbolOf`, so that
+the parser never contains a symbol's text.
 
 An expression ends with a token of its own: the whole input with the end of
 the input, which `Parser.parse` expects, and an expression in parentheses with
@@ -379,10 +380,24 @@ rather than the stages themselves.
   command, get their column in the line. A name is made of letters, and as
   between tokens, whitespace after it is optional.
 
-`config/repl.ts` holds the prompt, the prefix and the commands. `COMMANDS` maps
-the name of each command to what it does, as `SYMBOLS` does for symbols. To add
-a command, add its name to `COMMANDS`, and what it does to the `Repl`'s actions,
-where TypeScript rejects a command without an action.
+`Repl.run` prints the initial message before it calls `promptForLines`. If the
+output is closed by then, the write's error comes only after `promptForLines`
+has started to listen for it (see below).
+
+`config/repl.ts` holds the messages, the prompt, the prefix and the commands.
+`COMMANDS` maps the name of each command to what it does, as `SYMBOLS` does for
+symbols, and to its description. To add a command, add what it does to
+`Command`, its name and description to `COMMANDS`, and how to do it to the
+`Repl`'s actions, where TypeScript rejects a command without an action.
+
+`formatHelp` makes the help of the config, so that the help can't fall behind:
+it lists the commands of `COMMANDS`, then the operators, with a line for each
+level of `OPERATOR_LEVELS`, from the last to the first, so that the operators
+that bind most tightly come last. It finds an operator's symbols in `SYMBOLS`,
+by the kind of token that the level gives it, and its name in `OPERATOR_NAMES`,
+a record over `UnaryOperator` and `BinaryOperator`, so that TypeScript rejects
+an operator without a name. Parentheses are in no level, so it adds them itself,
+at the end.
 
 `promptForLines` handles each line in readline's `"line"` event, as soon as
 readline reads it, rather than with `for await (const line of lines)`. The
@@ -421,6 +436,6 @@ the real stdout closes it.
 
 `tests/readme.test.ts` checks that the README's example sessions show what the
 REPL prints, so that the README can't fall behind. It takes each `text` code
-block in the README that starts with the prompt as a session, runs a REPL on
-what follows each prompt, and expects the session without that input, which
-only a terminal echoes.
+block in the README that starts with the initial message, or with the prompt if
+it leaves the message out, as a session, runs a REPL on what follows each prompt,
+and expects the session without that input, which only a terminal echoes.

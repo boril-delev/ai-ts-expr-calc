@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { COMMANDS, isCommandLetter } from "#/config/repl.ts";
+import {
+    COMMAND_PREFIX,
+    COMMANDS,
+    HELP_HINT,
+    INITIAL_MESSAGE,
+    isCommandLetter,
+} from "#/config/repl.ts";
 
 describe("COMMANDS", () => {
     it.each(Object.keys(COMMANDS))(
@@ -7,6 +13,23 @@ describe("COMMANDS", () => {
         (name) => {
             expect(Array.from(name).every(isCommandLetter)).toBe(true);
             expect(name).not.toBe("");
+        },
+    );
+});
+
+describe("a message", () => {
+    it.each([INITIAL_MESSAGE, HELP_HINT])(
+        "%j mentions only commands that exist",
+        (message) => {
+            const mentioned = Array.from(
+                message.matchAll(/"(.*?)"/g),
+                (match) => match[1],
+            );
+            expect(mentioned).not.toHaveLength(0);
+            const texts = Object.keys(COMMANDS).map(
+                (name) => `${COMMAND_PREFIX}${name}`,
+            );
+            expect(texts).toEqual(expect.arrayContaining(mentioned));
         },
     );
 });

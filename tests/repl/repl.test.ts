@@ -1,9 +1,11 @@
 import { Readable } from "node:stream";
 import { describe, expect, it } from "vitest";
+import { INITIAL_MESSAGE } from "#/config/repl.ts";
 import { Calculator } from "#/evaluating/calculator.ts";
+import { formatHelp } from "#/repl/format-help.ts";
 import { Repl } from "#/repl/repl.ts";
 import { Output } from "#tests/helpers/output.ts";
-import { session } from "#tests/helpers/repl.ts";
+import { session, wholeSession } from "#tests/helpers/repl.ts";
 
 class BrokenCalculator extends Calculator {
     override calculate(): number {
@@ -12,6 +14,12 @@ class BrokenCalculator extends Calculator {
 }
 
 describe("Repl", () => {
+    it("prints the initial message once, before the first prompt", async () => {
+        expect(await wholeSession("1\n2\n")).toBe(
+            'Type ":help" for help or ":quit" to quit.\n> 1\n> 2\n> \n',
+        );
+    });
+
     it("prints results as JavaScript does, except -0", async () => {
         expect(await session("0.1 + 0.2\n10 ** 21\n0 / 0\n-0\n")).toBe(
             "> 0.30000000000000004\n> 1e+21\n> NaN\n> -0\n> \n",
@@ -55,6 +63,20 @@ describe("Repl", () => {
         });
     });
 
+    describe("help", () => {
+        it("prints the help, and carries on", async () => {
+            expect(await session(" :help\t\n1 + 2\n")).toBe(
+                `> ${formatHelp()}\n> 3\n> \n`,
+            );
+        });
+
+        it("takes no argument", async () => {
+            expect(await session(":help me\n")).toBe(
+                '> col 7: error: ":help" takes no argument\n> \n',
+            );
+        });
+    });
+
     it("calculates a command's name without the prefix", async () => {
         expect(await session("quit\n1 + 2\n")).toBe(
             '> col 1: error: unexpected character "q"\n> 3\n> \n',
@@ -63,7 +85,7 @@ describe("Repl", () => {
 
     it("prints the error in a command, with its column, and carries on", async () => {
         expect(await session(" :foo\n:quit now\n1 + 2\n")).toBe(
-            '> col 2: error: unknown command ":foo"\n> col 7: error: ":quit" takes no argument\n> 3\n> \n',
+            '> col 2: error: unknown command ":foo"; type ":help" for a list of commands\n> col 7: error: ":quit" takes no argument\n> 3\n> \n',
         );
     });
 
@@ -75,6 +97,6 @@ describe("Repl", () => {
             new BrokenCalculator(),
         );
         await expect(repl.run()).rejects.toThrow("a bug");
-        expect(output.text).toBe("> ");
+        expect(output.text).toBe(`${INITIAL_MESSAGE}\n> `);
     });
 });

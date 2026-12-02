@@ -1,19 +1,22 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PROMPT } from "#/config/repl.ts";
-import { session } from "#tests/helpers/repl.ts";
+import { INITIAL_MESSAGE, PROMPT } from "#/config/repl.ts";
+import { session, wholeSession } from "#tests/helpers/repl.ts";
 
 const README = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 
 /**
  * The README's example sessions: its `text` code blocks that start with the
- * prompt, without the newline at their end. Each shows a session as a terminal
- * does, with what the user typed after each prompt.
+ * initial message or, if they leave it out, with the prompt, without the
+ * newline at their end. Each shows a session as a terminal does, with what the
+ * user typed after each prompt.
  */
 const EXAMPLE_SESSIONS = Array.from(
     README.matchAll(/^```text\n(.*?)\n```$/gms),
     (match) => match[1] ?? "",
-).filter((block) => block.startsWith(PROMPT));
+).filter(
+    (block) => block.startsWith(INITIAL_MESSAGE) || block.startsWith(PROMPT),
+);
 
 /**
  * Splits an example session into what the user typed (the rest of each line
@@ -39,11 +42,20 @@ describe("README.md", () => {
         expect(EXAMPLE_SESSIONS).not.toHaveLength(0);
     });
 
+    it("has an example session that starts with the initial message", () => {
+        expect(
+            EXAMPLE_SESSIONS.filter((example) =>
+                example.startsWith(INITIAL_MESSAGE),
+            ),
+        ).not.toHaveLength(0);
+    });
+
     it.each(EXAMPLE_SESSIONS)(
         "shows what the REPL prints in example session %$",
         async (example) => {
             const { input, output } = splitSession(example);
-            expect(await session(input)).toBe(output);
+            const run = example.startsWith(PROMPT) ? session : wholeSession;
+            expect(await run(input)).toBe(output);
         },
     );
 });

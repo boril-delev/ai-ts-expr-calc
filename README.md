@@ -7,9 +7,11 @@ An interactive REPL that calculates the result of arithmetic expressions.
 - It calculates the result of an expression.
 - It uses JavaScript's 64-bit floating-point numbers for calculations.
 - The UI is an interactive REPL: the program prompts with `> `, the user types
-  an expression (or `:quit` to exit), and the program prints the result.
+  an expression (or `:quit` to exit), and the program prints the result. When
+  it starts, it first prints a message about `:help` and `:quit`.
 
 ```text
+Type ":help" for help or ":quit" to quit.
 > 1 + 2 * 3
 7
 > 2 ** 3 ** 2
@@ -36,16 +38,34 @@ edited, and ↑ and ↓ go through the earlier lines.
 A line that starts with `:` is a command rather than an expression. Spaces and
 tabs can go around it.
 
-| Command | Description   |
-| ------- | ------------- |
-| `:quit` | Ends the REPL |
+| Command | Description                          |
+| ------- | ------------------------------------ |
+| `:help` | Lists the commands and the operators |
+| `:quit` | Ends the REPL                        |
+
+The help lists the operators with a line for each level of priority:
+
+```text
+> :help
+Commands:
+  :help  show this help
+  :quit  quit
+
+Operators, from the lowest priority to the highest:
+  a + b, a - b  addition, subtraction
+  a * b, a / b  multiplication, division
+  +a, -a        unary plus, unary minus
+  a ** b        exponentiation
+  (a)           parentheses
+> :quit
+```
 
 A command's name is made of letters, and its case matters. An unknown command is
 an error, as is anything after a command, since no command takes an argument:
 
 ```text
 > :foo
-col 1: error: unknown command ":foo"
+col 1: error: unknown command ":foo"; type ":help" for a list of commands
 > :quit now
 col 7: error: ":quit" takes no argument
 > :quit

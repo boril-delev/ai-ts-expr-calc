@@ -23,6 +23,23 @@ export const SYMBOLS = {
 
 export type SymbolKind = (typeof SYMBOLS)[keyof typeof SYMBOLS];
 
+/**
+ * Returns the text of the first symbol that makes `kind`.
+ *
+ * @throws {Error} If no symbol makes `kind`.
+ */
+export function symbolOf(
+    kind: SymbolKind,
+    symbols: Readonly<Record<string, SymbolKind>> = SYMBOLS,
+): string {
+    for (const [text, symbolKind] of Object.entries(symbols)) {
+        if (symbolKind === kind) {
+            return text;
+        }
+    }
+    throw new Error(`no symbol makes "${kind}" tokens`);
+}
+
 export const DIGITS = "0123456789";
 
 export const DECIMAL_POINT = ".";
