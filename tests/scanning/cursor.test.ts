@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Source } from "#/source/source.ts";
 import { Cursor } from "#/scanning/cursor.ts";
+import { Source } from "#/source/source.ts";
 
 function cursorAt(text: string): Cursor {
     return new Cursor(new Source(text));

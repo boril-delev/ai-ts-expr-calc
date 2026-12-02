@@ -46,6 +46,11 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
   from parent folders through the `#/` alias for `src/`, for example
   `import { foo } from "#/foo.ts";`, not with `../`. Relative imports (`./`)
   are for the same folder and below. The linter enforces this.
+- Imports are grouped, in this order: `node:` built-ins, packages, `#/`
+  imports, then relative imports, with no blank lines between the groups.
+  Within a group, they are sorted by path, and the names in braces are sorted
+  too, ignoring case. The linter enforces this: `npm run lint` sorts them, and
+  `npm run check` fails if they aren't sorted.
 - Only erasable TypeScript syntax is allowed (no `enum`, `namespace` or
   parameter properties), because Node.js runs `src/` directly by stripping the
   types. There is no build step.

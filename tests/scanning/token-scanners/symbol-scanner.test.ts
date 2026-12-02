@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Cursor } from "#/scanning/cursor.ts";
 import type { SymbolToken } from "#/scanning/token.ts";
-import { Source } from "#/source/source.ts";
 import { SymbolScanner } from "#/scanning/token-scanners/symbol-scanner.ts";
+import { Source } from "#/source/source.ts";
 
 function scan(
     text: string,

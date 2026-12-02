@@ -16,13 +16,14 @@
     "scripts": {
         "start": "node src/main.ts",
         "typecheck": "tsc",
-        "lint": "npm run typecheck && eslint .",
+        "lint": "npm run typecheck && eslint --fix --fix-type layout .",
+        "lint:check": "npm run typecheck && eslint .",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "test": "vitest run",
         "test:watch": "vitest",
         "test:coverage": "vitest run --coverage",
-        "check": "npm run lint && npm run format:check && npm test"
+        "check": "npm run lint:check && npm run format:check && npm test"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
@@ -30,6 +31,7 @@
         "@vitest/coverage-v8": "^5.1.2",
         "eslint": "^10.16.0",
         "eslint-config-prettier": "^10.1.9",
+        "eslint-plugin-simple-import-sort": "^14.0.0",
         "prettier": "3.10.1",
         "typescript": "~6.0.3",
         "typescript-eslint": "^8.74.0",

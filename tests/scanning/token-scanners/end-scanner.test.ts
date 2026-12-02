@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Cursor } from "#/scanning/cursor.ts";
-import { Source } from "#/source/source.ts";
 import { EndScanner } from "#/scanning/token-scanners/end-scanner.ts";
+import { Source } from "#/source/source.ts";
 
 describe("EndScanner", () => {
     it("scans the end of an empty source", () => {

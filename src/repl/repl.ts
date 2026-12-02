@@ -1,5 +1,5 @@
 import { Calculator } from "#/calculator/calculator.ts";
-import { COMMANDS, type Command, PROMPT } from "#/config/repl.ts";
+import { type Command, COMMANDS, PROMPT } from "#/config/repl.ts";
 import { WHITESPACE } from "#/config/syntax.ts";
 import { InputError } from "#/errors/input-error.ts";
 import { formatError } from "./format-error.ts";

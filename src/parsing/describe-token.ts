@@ -1,4 +1,4 @@
-import { SYMBOLS, type SymbolKind } from "#/config/syntax.ts";
+import { type SymbolKind, SYMBOLS } from "#/config/syntax.ts";
 import type { Token, TokenKind } from "#/scanning/token.ts";
 
 const END_OF_INPUT = "the end of the input";

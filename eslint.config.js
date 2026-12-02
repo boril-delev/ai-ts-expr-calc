@@ -1,7 +1,8 @@
 // @ts-check
 import js from "@eslint/js";
-import prettier from "eslint-config-prettier/flat";
 import { defineConfig, globalIgnores } from "eslint/config";
+import prettier from "eslint-config-prettier/flat";
+import simpleImportSort from "eslint-plugin-simple-import-sort";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
@@ -18,6 +19,7 @@ export default defineConfig(
         },
     },
     {
+        plugins: { "simple-import-sort": simpleImportSort },
         rules: {
             "no-restricted-imports": [
                 "error",
@@ -37,6 +39,15 @@ export default defineConfig(
                         },
                     ],
                 },
+            ],
+            // Sorts imports by group, then by path, and the names in their
+            // braces. The groups are the plugin's default ones (side effects,
+            // `node:` built-ins, packages, other imports such as `#/`, then
+            // relative imports), but in one list, so that no blank lines
+            // separate them.
+            "simple-import-sort/imports": [
+                "error",
+                { groups: [["^\\u0000", "^node:", "^@?\\w", "^", "^\\."]] },
             ],
             "no-restricted-syntax": [
                 "error",

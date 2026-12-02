@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { InputError } from "#/errors/input-error.ts";
 import { Cursor } from "#/scanning/cursor.ts";
 import type { NumberToken } from "#/scanning/token.ts";
-import { Source } from "#/source/source.ts";
 import { NumberScanner } from "#/scanning/token-scanners/number-scanner.ts";
+import { Source } from "#/source/source.ts";
 
 function scan(
     text: string,

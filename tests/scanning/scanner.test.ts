@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { InputError } from "#/errors/input-error.ts";
-import { Source } from "#/source/source.ts";
 import { Scanner } from "#/scanning/scanner.ts";
 import type { Token, TokenKind } from "#/scanning/token.ts";
 import { NumberScanner } from "#/scanning/token-scanners/number-scanner.ts";
 import type { TokenScanner } from "#/scanning/token-scanners/token-scanner.ts";
+import { Source } from "#/source/source.ts";
 
 /** Scans `text`, up to and including the end token. */
 function scanAll(text: string): Token[] {

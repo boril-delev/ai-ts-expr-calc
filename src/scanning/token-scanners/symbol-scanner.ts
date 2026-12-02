@@ -1,4 +1,4 @@
-import { SYMBOLS, type SymbolKind } from "#/config/syntax.ts";
+import { type SymbolKind, SYMBOLS } from "#/config/syntax.ts";
 import type { Cursor } from "#/scanning/cursor.ts";
 import type { SymbolToken } from "#/scanning/token.ts";
 import type { TokenScanner } from "./token-scanner.ts";
