@@ -25,3 +25,18 @@ export type UnaryOperator = "plus" | "negate";
 
 export type BinaryOperator =
     "add" | "subtract" | "multiply" | "divide" | "power";
+
+/**
+ * Returns the operands of an operation, in the order they appear in the input,
+ * or none for a number.
+ */
+export function operandsOf(expression: Expression): readonly Expression[] {
+    switch (expression.kind) {
+    case "number":
+        return [];
+    case "unary":
+        return [expression.operand];
+    case "binary":
+        return [expression.left, expression.right];
+    }
+}

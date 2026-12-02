@@ -75,6 +75,27 @@ Spaces and tabs can go between numbers, operators and parentheses, and are
 ignored. They can't go inside a number or a `**`: `1 2` and `2 * * 3` are
 errors. Other whitespace, such as a no-break space, is an error.
 
+### Nesting
+
+So that deeply nested input can't crash the program, both expressions and
+operations can nest at most 1,000 levels deep:
+
+- An expression in parentheses, or on the right of an operator, is nested one
+  level deeper than the expression around it. So the `1` in `((1))`, `--1` and
+  `2 ** 2 ** 1` is nested 2 levels deep, but no part of `1 - 2 - 3` is nested
+  more than 1 level deep.
+- An operation is nested in the operation that uses its result, so the
+  operations of `1 - 2 - 3` nest 2 levels deep: the first `-` is nested in the
+  second, which subtracts 3 from its result. So `1 + 1 + ... + 1` can have at
+  most 1,000 additions. Parentheses don't nest operations.
+
+Input nested too deeply is an error at the start of the expression that is
+nested too deeply, or at the operator that nests the operations too deeply.
+For example, a number in 1,001 pairs of parentheses prints
+`error at column 1002: expression is nested too deeply`, and
+`1 + 1 + ... + 1` with 1,001 additions prints
+`error at column 4003: operations are nested too deeply`.
+
 ### Results
 
 Results are printed the way JavaScript converts numbers to strings: `0.1 + 0.2`

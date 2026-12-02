@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Calculator } from "#/calculator/calculator.ts";
+import { DEPTH_LIMITS } from "#/config/limits.ts";
 import { InputError } from "#/errors/input-error.ts";
 
 function calculate(line: string): number {
@@ -64,5 +65,54 @@ describe("Calculator", () => {
         expect(calculator.calculate("1 + 2")).toBe(3);
         expect(() => calculator.calculate("1 +")).toThrow(InputError);
         expect(calculator.calculate("2 * 3")).toBe(6);
+    });
+
+    describe("depth limits", () => {
+        const { nesting, tree } = DEPTH_LIMITS;
+
+        it("calculates expressions nested as deeply as the limits allow", () => {
+            expect(
+                calculate(`${"(".repeat(nesting)}1${")".repeat(nesting)}`),
+            ).toBe(1);
+            expect(calculate(`${"-".repeat(nesting)}2`)).toBe(
+                (-1) ** nesting * 2,
+            );
+            expect(calculate(`2${" ** 1".repeat(nesting)}`)).toBe(2);
+            expect(calculate(`1${" + 1".repeat(tree)}`)).toBe(tree + 1);
+        });
+
+        it.each([
+            [
+                "100,000 nested parentheses",
+                `${"(".repeat(100_000)}1${")".repeat(100_000)}`,
+                "expression is nested too deeply",
+                nesting + 2,
+            ],
+            [
+                "100,000 prefix operators in a row",
+                `${"-".repeat(100_000)}1`,
+                "expression is nested too deeply",
+                nesting + 2,
+            ],
+            [
+                // The 2 after the nth "**" is at column 5n + 1.
+                "a chain of 100,000 **",
+                `2${" ** 2".repeat(100_000)}`,
+                "expression is nested too deeply",
+                5 * (nesting + 1) + 1,
+            ],
+            [
+                // The nth "+" is at column 4n - 1.
+                "a chain of 100,000 +",
+                `1${" + 1".repeat(100_000)}`,
+                "operations are nested too deeply",
+                4 * (tree + 1) - 1,
+            ],
+        ])(
+            "rejects %s, rather than overflowing the call stack",
+            (_, line, message, column) => {
+                expect(calculationError(line)).toEqual({ message, column });
+            },
+        );
     });
 });

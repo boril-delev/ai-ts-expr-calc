@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DEPTH_LIMITS, type DepthLimits } from "#/config/limits.ts";
 import { InputError } from "#/errors/input-error.ts";
+import { createGrammar } from "#/parsing/grammar.ts";
 import { Parser } from "#/parsing/parser.ts";
 import { Scanner } from "#/scanning/scanner.ts";
 import { Source } from "#/source/source.ts";
@@ -195,6 +197,159 @@ describe("Parser", () => {
             expect(parseError("(2 + 5.")).toEqual({
                 message: 'expected a digit after "."',
                 column: 7,
+            });
+        });
+    });
+
+    describe("depth limits", () => {
+        function parseWithin(limits: DepthLimits, text: string): string {
+            const scanner = new Scanner(new Source(text));
+            return toSExpression(
+                new Parser(scanner, createGrammar(), limits).parse(),
+            );
+        }
+
+        function parseErrorWithin(
+            limits: DepthLimits,
+            text: string,
+        ): { message: string; column: number } {
+            try {
+                parseWithin(limits, text);
+            } catch (error) {
+                if (error instanceof InputError) {
+                    return {
+                        message: error.message,
+                        column: error.position.column,
+                    };
+                }
+                throw error;
+            }
+            throw new Error(`Parsing ${JSON.stringify(text)} did not throw`);
+        }
+
+        describe("nesting", () => {
+            it.each([
+                ["(1)", 1],
+                ["((1))", 2],
+                ["--1", 2],
+                ["2 ** 2 ** 1", 2],
+                ["-(-(1))", 4],
+                // The right operand of an infix operator is nested one level
+                // deeper, but not the left one.
+                ["1 - 2 - 3", 1],
+                ["1 + 2 * 3", 2],
+                ["((1) - 2) - 3", 2],
+            ])("nests %s to a depth of %i", (text, depth) => {
+                const limits = { nesting: depth, tree: 100 };
+                expect(() => parseWithin(limits, text)).not.toThrow();
+                expect(
+                    parseErrorWithin({ ...limits, nesting: depth - 1 }, text),
+                ).toMatchObject({ message: "expression is nested too deeply" });
+            });
+
+            // At the first token of the expression that is nested too deeply
+            it.each([
+                ["(((1)))", 4],
+                ["---1", 4],
+                ["2 ** 2 ** 2 ** 1", 16],
+                ["1 + 2 * (3)", 10],
+                ["(((", 4],
+            ])(
+                "rejects %j, which nests 3 levels deep, at column %i",
+                (text, column) => {
+                    expect(
+                        parseErrorWithin({ nesting: 2, tree: 100 }, text),
+                    ).toEqual({
+                        message: "expression is nested too deeply",
+                        column,
+                    });
+                },
+            );
+
+            it("rejects an expression nested too deeply before scanning past its first token", () => {
+                expect(
+                    parseErrorWithin({ nesting: 2, tree: 100 }, "(((1 $"),
+                ).toEqual({
+                    message: "expression is nested too deeply",
+                    column: 4,
+                });
+            });
+        });
+
+        describe("tree depth", () => {
+            it.each([
+                ["-1", 1],
+                ["1 - 2 - 3", 2],
+                ["1 - (2 - 3)", 2],
+                ["2 ** 3 ** 4", 2],
+                ["-(1 + 2) * 3", 3],
+                // Parentheses leave no node in the tree.
+                ["(((1 + 2))) * 3", 2],
+            ])("nests the operations of %s to a depth of %i", (text, depth) => {
+                const limits = { nesting: 100, tree: depth };
+                expect(() => parseWithin(limits, text)).not.toThrow();
+                expect(
+                    parseErrorWithin({ ...limits, tree: depth - 1 }, text),
+                ).toMatchObject({
+                    message: "operations are nested too deeply",
+                });
+            });
+
+            // At the operator that nests the operations too deeply
+            it.each([
+                ["1 + 2 + 3 + 4", 11],
+                ["---1", 1],
+                ["-(1 + 2 + 3)", 1],
+                ["1 * (2 + 3 + 4)", 3],
+                ["2 ** 3 ** 4 ** 5", 3],
+            ])(
+                "rejects %j, whose operations nest 3 levels deep, at column %i",
+                (text, column) => {
+                    expect(
+                        parseErrorWithin({ nesting: 100, tree: 2 }, text),
+                    ).toEqual({
+                        message: "operations are nested too deeply",
+                        column,
+                    });
+                },
+            );
+
+            it("measures an operation once its operands are parsed, so it finds an error in them first", () => {
+                expect(
+                    parseErrorWithin(
+                        { nesting: 100, tree: 2 },
+                        "1 + 2 + 3 + $",
+                    ),
+                ).toEqual({ message: 'unexpected character "$"', column: 13 });
+            });
+        });
+
+        describe("by default", () => {
+            function nestedParentheses(depth: number): string {
+                return `${"(".repeat(depth)}1${")".repeat(depth)}`;
+            }
+
+            /** `1 + 1 + ... + 1`, whose nth `+` is at column 4n - 1 */
+            function additions(count: number): string {
+                return `1${" + 1".repeat(count)}`;
+            }
+
+            it("lets expressions nest DEPTH_LIMITS.nesting levels deep", () => {
+                const { nesting } = DEPTH_LIMITS;
+                expect(parse(nestedParentheses(nesting))).toBe("1");
+                expect(parseError(nestedParentheses(nesting + 1))).toEqual({
+                    message: "expression is nested too deeply",
+                    column: nesting + 2,
+                });
+            });
+
+            it("lets operations nest DEPTH_LIMITS.tree levels deep", () => {
+                const { tree } = DEPTH_LIMITS;
+                expect(() => parse(additions(tree))).not.toThrow();
+                expect(parseError(additions(tree + 1))).toEqual({
+                    message: "operations are nested too deeply",
+                    column: 4 * (tree + 1) - 1,
+                });
             });
         });
     });

@@ -12,14 +12,11 @@ export class Evaluator {
      * Evaluates the left operand of a binary expression before the right
      * one, so that once evaluating can fail, the error that comes first in the
      * input is the one reported.
+     *
+     * It recurses once per level of the tree, so a tree thousands of levels
+     * deep would overflow the call stack. The parser limits how deep its trees
+     * can be, well below that (see `DEPTH_LIMITS`).
      */
-    // TODO: Limit how deep a syntax tree can be, or evaluate without
-    // recursion. A tree thousands of levels deep overflows the call stack,
-    // which throws a RangeError rather than an InputError. Limiting how
-    // deeply expressions can nest (see Parser.parseExpression) would not be
-    // enough: the parser builds a chain of left-associative operators in a
-    // loop, so `1 + 1 + ... + 1` with thousands of terms parses, but
-    // overflows here.
     evaluate(expression: Expression): number {
         switch (expression.kind) {
         case "number":

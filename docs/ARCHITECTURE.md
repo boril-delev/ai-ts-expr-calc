@@ -23,6 +23,7 @@ in `tests/`, such as `tests/scanning/cursor.test.ts` for
 src/
 ├── main.ts                              The entry point, which runs the REPL
 ├── config/
+│   ├── limits.ts                        How deeply the input can nest
 │   ├── operators.ts                     The operators, by level of precedence
 │   ├── repl.ts                          The REPL's prompt and commands
 │   └── syntax.ts                        Every character and text of the syntax
@@ -53,6 +54,7 @@ src/
 │       ├── number-parselet.ts           NumberParselet, for numbers
 │       └── prefix-operator-parselet.ts  PrefixOperatorParselet, for prefix operators
 ├── syntax-tree/
+│   ├── depth-meter.ts                   DepthMeter, which measures how deep a tree is
 │   └── expression.ts                    Expression, the parser's output
 ├── evaluating/
 │   ├── evaluator.ts                     Evaluator, which calculates an Expression
@@ -154,6 +156,13 @@ than the kind of its token, because one kind of token can do different things:
 leave no node: they only shape the tree. The tree has its own folder because
 `config/operators.ts` and the evaluator use it too.
 
+`operandsOf` returns the operands of any kind of node, for code that doesn't
+need to know which operand is which. `DepthMeter` uses it to measure how deep
+a tree is: a number is 0 levels deep, and an operation is one level deeper than
+its deepest operand. It remembers the depth of each node that it measures, so
+that the parser can measure each operation as it builds it, in constant time,
+without measuring the operation's operands again.
+
 ## Parsing
 
 `Parser` is a Pratt parser. Its `Grammar` maps kinds of token to parselets,
@@ -223,6 +232,35 @@ input". `describeTokenKind` shows an expected kind of token by the text of the
 symbol that makes it, which it looks up in `SYMBOLS`, so that the parser never
 contains a symbol's text.
 
+### Depth limits
+
+The parser and the evaluator are recursive, so input nested a few thousand
+levels deep would overflow the call stack, which throws a `RangeError`, a bug,
+rather than an `InputError`. So the parser rejects input nested deeper than its
+`DepthLimits`, which default to `DEPTH_LIMITS` in `config/limits.ts`, well
+below that. Like the grammar, they are an argument of `Parser`, so that tests
+can give it smaller ones.
+
+There are two limits, because the parser's recursion and the depth of the tree
+don't limit each other: parentheses make the parser recurse without making the
+tree deeper, and `parseExpression` builds a chain of left-associative
+operators in a loop, which makes the tree deeper without making the parser
+recurse.
+
+- `nesting` limits how deeply calls to `parseExpression` nest. A parselet
+  calls it for an expression in parentheses, the operand of a prefix operator
+  or the right operand of an infix operator, one level deeper than the call
+  that the parselet is in. `parseExpression` counts the calls in progress, and
+  one nested too deeply throws at the first token of its expression, before
+  scanning past it.
+- `tree` limits how deep the syntax tree is, which is how deeply the evaluator
+  recurses. `parseExpression` measures each expression that a parselet returns
+  with a `DepthMeter`, and if it is too deep, throws at the parselet's token,
+  which is the operator that nests the operations too deeply. It can only
+  measure an operation once its operands are parsed, so an error in its right
+  operand, or in the token after that, is found first, even though the
+  operator comes before it.
+
 ## Evaluating
 
 `Evaluator.evaluate` calculates the value of an `Expression` with a `switch` on
@@ -245,11 +283,9 @@ float, such as that of `10 ** 400`, is `Infinity`. So evaluating has no errors
 yet. Once it has some, the nodes of the syntax tree will need their positions
 in the input, for the `InputError`s.
 
-The evaluator is recursive, so a tree thousands of levels deep overflows the
-call stack and throws a `RangeError`, as thousands of nested parentheses do in
-the parser. The parser builds a chain of left-associative operators in a loop,
-though, so `1 + 1 + ... + 1` with thousands of terms parses, and then
-overflows the evaluator. Both are TODOs.
+The evaluator is recursive, once per level of the tree, so a tree thousands of
+levels deep would overflow the call stack. The parser doesn't build trees that
+deep: it limits their depth (see [Depth limits](#depth-limits)).
 
 ## Calculator
 
