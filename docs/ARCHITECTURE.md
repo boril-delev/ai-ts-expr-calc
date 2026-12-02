@@ -328,10 +328,11 @@ rather than the stages themselves.
 
 - `promptForLines` is the loop: it writes the prompt, reads a line with
   Node.js's `readline`, hands the line to a handler, and repeats until the
-  handler returns `"stop"` or the input ends. When the input ends, it writes a
-  newline, so that the shell's prompt starts on a line of its own. In a
-  terminal, `readline` also lets the user edit the line and go back through
-  earlier ones, and Ctrl+D (on an empty line) and Ctrl+C end the input.
+  handler returns `"stop"`, the input ends or the output is closed (see below).
+  When the input ends, it writes a newline, so that the shell's prompt starts on
+  a line of its own. In a terminal, `readline` also lets the user edit the line
+  and go back through earlier ones, and Ctrl+D (on an empty line) and Ctrl+C end
+  the input.
 - `Repl` is the handler. If the line is a command, with any whitespace around
   it, it runs the command. Otherwise, it has its `Calculator` calculate the
   line, and prints the result with `formatResult`, or the `InputError` with
@@ -355,16 +356,28 @@ An error other than an `InputError` is a bug. `promptForLines` closes
 readline, which restores the terminal's mode, and `Repl.run` rejects with the
 error, which ends the program with its stack trace.
 
-Once the REPL ends, `main.ts` destroys stdin. After `quit`, a stdin that hasn't
-ended, such as a pipe that another process keeps open, would otherwise keep
-the process running. It doesn't call `process.exit`, which could cut off
-output that is still being written to a pipe.
+Whatever reads the output, such as `head`, can close it while the REPL runs.
+Writing to it then fails with EPIPE (a broken pipe), which Node.js reports after
+the write, with an `"error"` event on the output. Without a listener, the event
+would end the program with a stack trace. So `promptForLines` listens for it,
+and on EPIPE, stops quietly, without the final newline, as nothing that it
+writes can be read anymore. Any other error of the output ends the REPL as a bug
+does. The listener stays after `promptForLines` stops, and ignores the errors
+that come then: a write's error can come after the lines have ended, such as for
+the newline at the end of the input, and `process.stdout`, unlike other streams,
+carries on after an error, so each later write fails with an error of its own.
+
+Once the REPL ends, `main.ts` destroys stdin. After `quit`, or once the output
+is closed, a stdin that hasn't ended, such as a pipe that another process keeps
+open, would otherwise keep the process running. It doesn't call `process.exit`,
+which could cut off output that is still being written to a pipe.
 
 The tests run the REPL on in-memory streams, which readline doesn't treat as a
 terminal: it doesn't echo the input, but still writes the prompts.
-`tests/main.test.ts` runs `src/main.ts` in a child process, with Node.js
-itself, so it also checks what Vitest doesn't: that Node.js runs the `.ts`
-files and resolves the `#/` imports.
+`tests/main.test.ts` runs `src/main.ts` in a child process, with Node.js itself,
+so it also checks what Vitest doesn't: that Node.js runs the `.ts` files and
+resolves the `#/` imports, and that the REPL ends quietly when whatever reads
+the real stdout closes it.
 
 `tests/readme.test.ts` checks that the README's example session shows what the
 REPL prints, so that the README can't fall behind. It takes each `text` code

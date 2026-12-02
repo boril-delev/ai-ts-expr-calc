@@ -49,4 +49,31 @@ describe("main", () => {
             clearTimeout(timeout);
         }
     });
+
+    it("ends quietly when whatever reads its stdout closes it", async () => {
+        const child = spawn(process.execPath, [MAIN]);
+        // So that the test fails rather than hangs if the child doesn't exit
+        const timeout = setTimeout(() => child.kill(), 3000);
+        try {
+            let stderr = "";
+            child.stderr.on("data", (chunk: Buffer) => {
+                stderr += chunk.toString();
+            });
+            // "close" rather than "exit", so that stderr has been read
+            const exit = new Promise<number | null>((resolve) => {
+                child.once("close", resolve);
+            });
+            // Like `head`, it stops reading after the first prompt. Then the
+            // REPL can't write the result of the next line, and stdin stays
+            // open, so only the closed stdout can end it.
+            child.stdout.once("data", () => {
+                child.stdout.destroy();
+                child.stdin.write("1 + 1\n");
+            });
+            expect(await exit).toBe(0);
+            expect(stderr).toBe("");
+        } finally {
+            clearTimeout(timeout);
+        }
+    });
 });

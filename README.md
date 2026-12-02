@@ -24,8 +24,10 @@ error at column 5: unexpected character "$"
 ```
 
 `quit` can have spaces and tabs around it. Ctrl+D on an empty line and Ctrl+C
-end the REPL too, as does the end of piped input. In a terminal, the line can
-be edited, and ↑ and ↓ go through the earlier lines.
+end the REPL too, as does the end of piped input. If its output is piped to a
+program that stops reading it, such as `head`, the REPL ends too, without an
+error. In a terminal, the line can be edited, and ↑ and ↓ go through the earlier
+lines.
 
 ### Supported operations
 

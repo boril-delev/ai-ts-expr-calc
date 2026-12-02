@@ -37,8 +37,9 @@ export class Repl {
     }
 
     /**
-     * Runs until the user quits or the input ends. An error other than an
-     * InputError is a bug: it ends the REPL, and the promise rejects with it.
+     * Runs until the user quits, the input ends or the output is closed. An
+     * error other than an InputError (a bug, or the output failing) ends the
+     * REPL, and the promise rejects with it.
      */
     run(): Promise<void> {
         return promptForLines(this.#input, this.#output, PROMPT, (line) =>
