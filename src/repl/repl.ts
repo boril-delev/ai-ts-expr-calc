@@ -1,18 +1,15 @@
-import { type Command, COMMANDS, PROMPT } from "#/config/repl.ts";
-import { isWhitespace } from "#/config/syntax.ts";
+import { type Command, PROMPT } from "#/config/repl.ts";
 import { InputError } from "#/errors/input-error.ts";
 import { Calculator } from "#/evaluating/calculator.ts";
+import { Source } from "#/source/source.ts";
 import { formatError } from "./format-error.ts";
 import { formatResult } from "./format-result.ts";
+import { parseCommand } from "./parse-command.ts";
 import { type LineOutcome, promptForLines } from "./prompt-for-lines.ts";
-
-const COMMANDS_BY_TEXT: ReadonlyMap<string, Command> = new Map(
-    Object.entries(COMMANDS),
-);
 
 /**
  * Prompts for lines, and runs each one that is a command. It calculates the
- * others, and prints their results, or the errors in them.
+ * others, and prints their results. It prints the errors in both.
  */
 export class Repl {
     readonly #input: NodeJS.ReadableStream;
@@ -48,35 +45,26 @@ export class Repl {
     }
 
     #handleLine(line: string): LineOutcome {
-        const command = COMMANDS_BY_TEXT.get(trimWhitespace(line));
-        if (command !== undefined) {
-            return this.#actions[command]();
-        }
-        this.#output.write(`${this.#calculate(line)}\n`);
-        return "continue";
-    }
-
-    /** Returns the line's result, or the error in it, as text to print. */
-    #calculate(line: string): string {
         try {
-            return formatResult(this.#calculator.calculate(line));
+            const call = parseCommand(new Source(line));
+            return call === undefined
+                ? this.#calculate(line)
+                : this.#actions[call.command]();
         } catch (error) {
             if (error instanceof InputError) {
-                return formatError(error);
+                return this.#print(formatError(error));
             }
             throw error;
         }
     }
-}
 
-function trimWhitespace(line: string): string {
-    const codePoints = Array.from(line);
-    const start = codePoints.findIndex((codePoint) => !isWhitespace(codePoint));
-    if (start === -1) {
-        return "";
+    /** @throws {InputError} If the line is not one valid expression. */
+    #calculate(line: string): LineOutcome {
+        return this.#print(formatResult(this.#calculator.calculate(line)));
     }
-    const end = codePoints.findLastIndex(
-        (codePoint) => !isWhitespace(codePoint),
-    );
-    return codePoints.slice(start, end + 1).join("");
+
+    #print(text: string): LineOutcome {
+        this.#output.write(`${text}\n`);
+        return "continue";
+    }
 }

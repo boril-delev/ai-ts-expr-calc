@@ -7,7 +7,7 @@ An interactive REPL that calculates the result of arithmetic expressions.
 - It calculates the result of an expression.
 - It uses JavaScript's 64-bit floating-point numbers for calculations.
 - The UI is an interactive REPL: the program prompts with `> `, the user types
-  an expression (or `quit` to exit), and the program prints the result.
+  an expression (or `:quit` to exit), and the program prints the result.
 
 ```text
 > 1 + 2 * 3
@@ -23,14 +23,33 @@ col 5: error: unexpected character "$"
 > (1 + 2
 col 7: error: unclosed parenthesis
 col 1: note: parenthesis opened here
-> quit
+> :quit
 ```
 
-`quit` can have spaces and tabs around it. Ctrl+D on an empty line and Ctrl+C
-end the REPL too, as does the end of piped input. If its output is piped to a
-program that stops reading it, such as `head`, the REPL ends too, without an
-error. In a terminal, the line can be edited, and ↑ and ↓ go through the earlier
-lines.
+Ctrl+D on an empty line and Ctrl+C end the REPL too, as does the end of piped
+input. If its output is piped to a program that stops reading it, such as
+`head`, the REPL ends too, without an error. In a terminal, the line can be
+edited, and ↑ and ↓ go through the earlier lines.
+
+### Commands
+
+A line that starts with `:` is a command rather than an expression. Spaces and
+tabs can go around it.
+
+| Command | Description   |
+| ------- | ------------- |
+| `:quit` | Ends the REPL |
+
+A command's name is made of letters, and its case matters. An unknown command is
+an error, as is anything after a command, since no command takes an argument:
+
+```text
+> :foo
+col 1: error: unknown command ":foo"
+> :quit now
+col 7: error: ":quit" takes no argument
+> :quit
+```
 
 ### Supported operations
 

@@ -36,11 +36,11 @@ describe("Repl", () => {
 
     describe("quit", () => {
         it("ends the REPL, without reading on", async () => {
-            expect(await session("quit\n1 + 2\n")).toBe("> ");
+            expect(await session(":quit\n1 + 2\n")).toBe("> ");
         });
 
         it("can have spaces and tabs around it", async () => {
-            expect(await session(" \tquit\t \n1 + 2\n")).toBe("> ");
+            expect(await session(" \t:quit\t \n1 + 2\n")).toBe("> ");
         });
 
         it.each([
@@ -53,6 +53,18 @@ describe("Repl", () => {
                 `> col 1: error: ${message}\n> \n`,
             );
         });
+    });
+
+    it("calculates a command's name without the prefix", async () => {
+        expect(await session("quit\n1 + 2\n")).toBe(
+            '> col 1: error: unexpected character "q"\n> 3\n> \n',
+        );
+    });
+
+    it("prints the error in a command, with its column, and carries on", async () => {
+        expect(await session(" :foo\n:quit now\n1 + 2\n")).toBe(
+            '> col 2: error: unknown command ":foo"\n> col 7: error: ":quit" takes no argument\n> 3\n> \n',
+        );
     });
 
     it("ends with an error other than an InputError, which is a bug", async () => {

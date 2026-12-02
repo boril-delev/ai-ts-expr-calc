@@ -80,6 +80,7 @@ src/
 └── repl/
     ├── format-error.ts                  How the REPL prints an InputError
     ├── format-result.ts                 How the REPL prints a result
+    ├── parse-command.ts                 parseCommand, which parses a command
     ├── prompt-for-lines.ts              promptForLines, the loop that reads lines
     └── repl.ts                          Repl, which handles each line
 ```
@@ -357,7 +358,7 @@ rather than the stages themselves.
 
 ## REPL
 
-`src/main.ts` runs a `Repl` on stdin and stdout. The REPL has two parts:
+`src/main.ts` runs a `Repl` on stdin and stdout. The REPL has three parts:
 
 - `promptForLines` is the loop: it writes the prompt, reads a line with
   Node.js's `readline`, hands the line to a handler, and repeats until the
@@ -366,23 +367,29 @@ rather than the stages themselves.
   a line of its own. In a terminal, `readline` also lets the user edit the line
   and go back through earlier ones, and Ctrl+D (on an empty line) and Ctrl+C end
   the input.
-- `Repl` is the handler. If the line is a command, with any whitespace around
-  it, it runs the command. Otherwise, it has its `Calculator` calculate the
-  line, and prints the result with `formatResult`, or the `InputError` with
-  `formatError`, which puts each of the error's notes on a line of its own
-  after it. Results and errors go to the same output, so they stay in order.
+- `Repl` is the handler. If the line is a command, it runs the command.
+  Otherwise, it has its `Calculator` calculate the line, and prints the result
+  with `formatResult`. It prints an `InputError` in either with `formatError`,
+  which puts each of the error's notes on a line of its own after it. Results
+  and errors go to the same output, so they stay in order.
+- `parseCommand` tells commands from expressions: a line that starts with the
+  prefix, after any whitespace, is a command, and any other isn't. It reads the
+  name after the prefix with a `Cursor` over a `Source` of the line, as the
+  token scanners read tokens, so its `InputError`s, such as that for an unknown
+  command, get their column in the line. A name is made of letters, and as
+  between tokens, whitespace after it is optional.
 
-`config/repl.ts` holds the prompt and the commands. `COMMANDS` maps the text of
-each command to what it does, as `SYMBOLS` does for symbols. To add a command,
-add its text to `COMMANDS`, and what it does to the `Repl`'s actions, where
-TypeScript rejects a command without an action.
+`config/repl.ts` holds the prompt, the prefix and the commands. `COMMANDS` maps
+the name of each command to what it does, as `SYMBOLS` does for symbols. To add
+a command, add its name to `COMMANDS`, and what it does to the `Repl`'s actions,
+where TypeScript rejects a command without an action.
 
 `promptForLines` handles each line in readline's `"line"` event, as soon as
 readline reads it, rather than with `for await (const line of lines)`. The
 async iterator lets readline read ahead: at the end of the input, readline
 closes even with lines still waiting, and prompting for them then throws.
 Handling each line in the event also gives each line of a paste its result
-right after it. readline still emits the lines that it had read when `quit`
+right after it. readline still emits the lines that it had read when `:quit`
 closed it, so `promptForLines` ignores them.
 
 An error other than an `InputError` is a bug. `promptForLines` closes
@@ -400,7 +407,7 @@ that come then: a write's error can come after the lines have ended, such as for
 the newline at the end of the input, and `process.stdout`, unlike other streams,
 carries on after an error, so each later write fails with an error of its own.
 
-Once the REPL ends, `main.ts` destroys stdin. After `quit`, or once the output
+Once the REPL ends, `main.ts` destroys stdin. After `:quit`, or once the output
 is closed, a stdin that hasn't ended, such as a pipe that another process keeps
 open, would otherwise keep the process running. It doesn't call `process.exit`,
 which could cut off output that is still being written to a pipe.
@@ -412,7 +419,7 @@ so it also checks what Vitest doesn't: that Node.js runs the `.ts` files and
 resolves the `#/` imports, and that the REPL ends quietly when whatever reads
 the real stdout closes it.
 
-`tests/readme.test.ts` checks that the README's example session shows what the
+`tests/readme.test.ts` checks that the README's example sessions show what the
 REPL prints, so that the README can't fall behind. It takes each `text` code
 block in the README that starts with the prompt as a session, runs a REPL on
 what follows each prompt, and expects the session without that input, which

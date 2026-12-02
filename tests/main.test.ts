@@ -20,7 +20,7 @@ function runMain(input: string): {
 
 describe("main", () => {
     it("runs the REPL on stdin and stdout", () => {
-        expect(runMain("1 + 2 * 3\n1 + $\nquit\n")).toEqual({
+        expect(runMain("1 + 2 * 3\n1 + $\n:quit\n")).toEqual({
             stdout: '> 7\n> col 5: error: unexpected character "$"\n> ',
             stderr: "",
             status: 0,
@@ -43,7 +43,7 @@ describe("main", () => {
             const exit = new Promise<number | null>((resolve) => {
                 child.once("exit", resolve);
             });
-            child.stdin.write("quit\n");
+            child.stdin.write(":quit\n");
             expect(await exit).toBe(0);
         } finally {
             clearTimeout(timeout);
