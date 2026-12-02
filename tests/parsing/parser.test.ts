@@ -1,11 +1,28 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { DEPTH_LIMITS, type DepthLimits } from "#/config/limits.ts";
+import {
+    type Associativity,
+    OPERATOR_LEVELS,
+    type OperatorLevel,
+} from "#/config/operators.ts";
+import { SYMBOLS } from "#/config/syntax.ts";
 import { createGrammar } from "#/parsing/grammar.ts";
 import { Parser } from "#/parsing/parser.ts";
 import { Scanner } from "#/scanning/scanner.ts";
 import { Source } from "#/source/source.ts";
+import type {
+    BinaryOperator,
+    Expression,
+    UnaryOperator,
+} from "#/syntax-tree/expression.ts";
 import { inputErrorOf } from "#tests/helpers/input-error.ts";
-import { toSExpression } from "#tests/helpers/syntax-tree.ts";
+import {
+    binary,
+    number,
+    toSExpression,
+    unary,
+} from "#tests/helpers/syntax-tree.ts";
 
 function parserOf(text: string): Parser {
     return new Parser(new Scanner(new Source(text)));
@@ -321,6 +338,310 @@ describe("Parser", () => {
                     column: 4 * (tree + 1) - 1,
                 });
             });
+        });
+    });
+
+    // Property-based tests: fast-check generates syntax trees, and the parser
+    // must parse each one back from its text.
+    describe("any syntax tree", () => {
+        /** How the parser reads an operator */
+        interface OperatorSyntax {
+            /** A symbol that makes the operator's kind of token */
+            readonly symbol: string;
+            /** The precedence that `createGrammar` gives the operator's level */
+            readonly precedence: number;
+            /**
+             * The precedence that the parser parses the operand (the right
+             * one, of an infix operator) at: the operand takes in the infix
+             * operators of a higher precedence.
+             */
+            readonly operandPrecedence: number;
+        }
+
+        /**
+         * Prints syntax trees as expressions, with only the parentheses that a
+         * parser with the same levels of operators needs to parse each one
+         * back into the same tree.
+         */
+        class Printer {
+            readonly #syntax = new Map<
+                UnaryOperator | BinaryOperator,
+                OperatorSyntax
+            >();
+
+            constructor(levels: readonly OperatorLevel[] = OPERATOR_LEVELS) {
+                for (const [index, level] of levels.entries()) {
+                    const precedence = levels.length - index;
+                    const operandPrecedence =
+                        level.fixity === "infix" &&
+                        level.associativity === "right"
+                            ? precedence - 1
+                            : precedence;
+                    for (const [symbol, kind] of Object.entries(SYMBOLS)) {
+                        const operator = level.operators[kind];
+                        if (operator !== undefined) {
+                            this.#syntax.set(operator, {
+                                symbol,
+                                precedence,
+                                operandPrecedence,
+                            });
+                        }
+                    }
+                }
+            }
+
+            print(expression: Expression): string {
+                return this.#print(expression, 0);
+            }
+
+            /**
+             * @param follower The precedence of the infix operator after the
+             *     expression, or 0 if there is none.
+             */
+            #print(expression: Expression, follower: number): string {
+                switch (expression.kind) {
+                case "number":
+                    return String(expression.value);
+                case "unary": {
+                    const { symbol, operandPrecedence } = this.#syntaxOf(
+                        expression.operator,
+                    );
+                    const operand = this.#printOperand(
+                        expression.operand,
+                        operandPrecedence,
+                        follower,
+                    );
+                    return `${symbol}${operand}`;
+                }
+                case "binary": {
+                    const { symbol, precedence, operandPrecedence } =
+                        this.#syntaxOf(expression.operator);
+                    // The left operand needs parentheses only if it would take
+                    // in this operator, which follows it.
+                    const left = this.#printOperand(
+                        expression.left,
+                        0,
+                        precedence,
+                    );
+                    const right = this.#printOperand(
+                        expression.right,
+                        operandPrecedence,
+                        follower,
+                    );
+                    return `${left} ${symbol} ${right}`;
+                }
+                }
+            }
+
+            /**
+             * Prints an operand that the parser parses at `precedence`, and
+             * that the infix operator of precedence `follower` follows (0 if
+             * none does), in parentheses if the parser would read it otherwise.
+             */
+            #printOperand(
+                operand: Expression,
+                precedence: number,
+                follower: number,
+            ): string {
+                if (operand.kind === "number") {
+                    return this.#print(operand, follower);
+                }
+                const syntax = this.#syntaxOf(operand.operator);
+                // Any operand can start with a prefix operator, but a binary
+                // operation is taken in only if it binds more tightly.
+                const isTakenIn =
+                    operand.kind === "unary" || syntax.precedence > precedence;
+                // Its last operand would take in the operator after it.
+                const takesInFollower = syntax.operandPrecedence < follower;
+                return isTakenIn && !takesInFollower
+                    ? this.#print(operand, follower)
+                    : `(${this.#print(operand, 0)})`;
+            }
+
+            #syntaxOf(
+                operator: UnaryOperator | BinaryOperator,
+            ): OperatorSyntax {
+                const syntax = this.#syntax.get(operator);
+                if (syntax === undefined) {
+                    throw new Error(`no level has the operator "${operator}"`);
+                }
+                return syntax;
+            }
+        }
+
+        const unaryOperators = OPERATOR_LEVELS.flatMap((level) =>
+            level.fixity === "prefix" ? Object.values(level.operators) : [],
+        );
+
+        const binaryOperators = OPERATOR_LEVELS.flatMap((level) =>
+            level.fixity === "infix" ? Object.values(level.operators) : [],
+        );
+
+        /** Any syntax tree of numbers and the operators of OPERATOR_LEVELS */
+        const { expression: expressions } = fc.letrec<{
+            expression: Expression;
+        }>((tie) => ({
+            // Numbers come first: deeper nodes tend to them, and failures
+            // shrink to them. With a "medium" depth size, almost half of the
+            // trees nest operations at least 3 levels deep.
+            expression: fc.oneof(
+                { depthSize: "medium", withCrossShrink: true },
+                fc.nat({ max: 99 }).map((value) => number(value)),
+                fc
+                    .tuple(
+                        fc.constantFrom(...unaryOperators),
+                        tie("expression"),
+                    )
+                    .map(([operator, operand]) => unary(operator, operand)),
+                fc
+                    .tuple(
+                        fc.constantFrom(...binaryOperators),
+                        tie("expression"),
+                        tie("expression"),
+                    )
+                    .map(([operator, left, right]) =>
+                        binary(operator, left, right),
+                    ),
+            ),
+        }));
+
+        /**
+         * The levels of OPERATOR_LEVELS in any order, and with any
+         * associativity for the infix ones
+         */
+        const anyLevels = fc
+            .tuple(
+                ...OPERATOR_LEVELS.map((level): fc.Arbitrary<OperatorLevel> =>
+                    level.fixity === "infix"
+                        ? fc
+                              .constantFrom<Associativity>("left", "right")
+                              .map((associativity) => ({
+                                  ...level,
+                                  associativity,
+                              }))
+                        : fc.constant(level),
+                ),
+            )
+            .chain((levels) =>
+                fc.shuffledSubarray(levels, { minLength: levels.length }),
+            );
+
+        it.each([
+            [
+                "1 - 2 - 3",
+                binary(
+                    "subtract",
+                    binary("subtract", number(1), number(2)),
+                    number(3),
+                ),
+            ],
+            [
+                "1 - (2 - 3)",
+                binary(
+                    "subtract",
+                    number(1),
+                    binary("subtract", number(2), number(3)),
+                ),
+            ],
+            [
+                "1 + 2 * 3",
+                binary(
+                    "add",
+                    number(1),
+                    binary("multiply", number(2), number(3)),
+                ),
+            ],
+            [
+                "(1 + 2) * 3",
+                binary(
+                    "multiply",
+                    binary("add", number(1), number(2)),
+                    number(3),
+                ),
+            ],
+            [
+                "2 ** 3 ** 2",
+                binary(
+                    "power",
+                    number(2),
+                    binary("power", number(3), number(2)),
+                ),
+            ],
+            [
+                "(2 ** 3) ** 2",
+                binary(
+                    "power",
+                    binary("power", number(2), number(3)),
+                    number(2),
+                ),
+            ],
+            ["-2 ** 2", unary("negate", binary("power", number(2), number(2)))],
+            [
+                "(-2) ** 2",
+                binary("power", unary("negate", number(2)), number(2)),
+            ],
+            [
+                "2 ** -1 * 3",
+                binary(
+                    "multiply",
+                    binary("power", number(2), unary("negate", number(1))),
+                    number(3),
+                ),
+            ],
+            ["-(1 + 2)", unary("negate", binary("add", number(1), number(2)))],
+            ["--2", unary("negate", unary("negate", number(2)))],
+        ])(
+            "is printed with only the parentheses that it needs, such as %s",
+            (text, expression) => {
+                expect(new Printer().print(expression)).toBe(text);
+            },
+        );
+
+        it("is printed with an operation in parentheses if its last operand would take in the operator after it", () => {
+            // Here `-a` binds less tightly than `a * b`, so `1 * -2 * 3` would
+            // be `1 * -(2 * 3)`.
+            const printer = new Printer([
+                {
+                    fixity: "infix",
+                    associativity: "left",
+                    operators: { multiply: "multiply" },
+                },
+                { fixity: "prefix", operators: { minus: "negate" } },
+            ]);
+            const expression = binary(
+                "multiply",
+                binary("multiply", number(1), unary("negate", number(2))),
+                number(3),
+            );
+            expect(printer.print(expression)).toBe("1 * (-2) * 3");
+        });
+
+        // Both run 1,000 trees rather than fast-check's default of 100, since
+        // a third of the trees are just a number. They take milliseconds.
+        it("is parsed back from its text", () => {
+            fc.assert(
+                fc.property(expressions, (expression) => {
+                    const text = new Printer().print(expression);
+                    expect(parse(text), text).toBe(toSExpression(expression));
+                }),
+                { numRuns: 1000 },
+            );
+        });
+
+        it("is parsed back from its text whatever the order and associativity of the levels of operators", () => {
+            fc.assert(
+                fc.property(anyLevels, expressions, (levels, expression) => {
+                    const text = new Printer(levels).print(expression);
+                    const parser = new Parser(
+                        new Scanner(new Source(text)),
+                        createGrammar(levels),
+                    );
+                    expect(toSExpression(parser.parse()), text).toBe(
+                        toSExpression(expression),
+                    );
+                }),
+                { numRuns: 1000 },
+            );
         });
     });
 });

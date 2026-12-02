@@ -236,6 +236,13 @@ To add an operator, add its symbol to `SYMBOLS`, what it does to
 and what it does to a level of `OPERATOR_LEVELS`, and how to calculate it to
 `OPERATIONS` in the evaluator.
 
+The parser's tests also check these rules on syntax trees that fast-check
+generates from numbers and the operators of `OPERATOR_LEVELS`. A printer in the
+tests works out from the levels which parentheses a tree needs and prints it
+with only those. The parser must then parse the text back into the same tree.
+They do so with the levels as they are, and in any order and with any
+associativity, so they also cover a new operator, or a change to the levels.
+
 ### Parse errors
 
 A parse error says what the parser expected and what it found instead, at the

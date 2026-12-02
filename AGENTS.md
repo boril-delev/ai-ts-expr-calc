@@ -58,9 +58,11 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
 - Tests use Vitest and live in `tests/`, in the same folders as the code they
   test: `src/foo/bar.ts` is tested by `tests/foo/bar.test.ts`. They import the
   code through the `#/` alias. Import `describe`, `it`, `expect`, etc. from
-  `vitest`. A helper that more than one test file needs goes in
-  `tests/helpers/` rather than being copied, and the tests import it through
-  the `#tests/` alias, such as `#tests/helpers/input-error.ts`.
+  `vitest`. Property-based tests, which check that something holds for many
+  generated inputs, use fast-check (`import fc from "fast-check"`). A helper
+  that more than one test file needs goes in `tests/helpers/` rather than being
+  copied, and the tests import it through the `#tests/` alias, such as
+  `#tests/helpers/input-error.ts`.
 - `src/main.ts` is the entry point.
 
 ## Behavior
