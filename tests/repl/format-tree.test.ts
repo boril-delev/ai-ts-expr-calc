@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEPTH_LIMITS } from "#/config/limits.ts";
 import { formatTree } from "#/repl/format-tree.ts";
 import type { Expression } from "#/syntax-tree/expression.ts";
-import { binary, number, unary } from "#tests/helpers/syntax-tree.ts";
+import { binary, number, unary, variable } from "#tests/helpers/syntax-tree.ts";
 
 describe("formatTree", () => {
     it.each([
@@ -11,6 +11,13 @@ describe("formatTree", () => {
         [1e21, "1e+21"],
     ])("formats the number %s as a result", (value, text) => {
         expect(formatTree(number(value))).toBe(text);
+    });
+
+    it("formats a variable by what it is", () => {
+        expect(formatTree(variable("result"))).toBe("result");
+        expect(formatTree(binary("add", variable("result"), number(1)))).toBe(
+            "add\n├── result\n└── 1",
+        );
     });
 
     it("puts the operand of a unary operation below it", () => {

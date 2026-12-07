@@ -59,6 +59,19 @@ describe("Scanner", () => {
         expect(kinds("+2")).toEqual(["plus", "number", "end"]);
     });
 
+    it("scans a keyword as a token of its kind", () => {
+        expect(scanAll("result*2")).toEqual([
+            { kind: "result", text: "result", position: { column: 1 } },
+            { kind: "multiply", text: "*", position: { column: 7 } },
+            { kind: "number", text: "2", value: 2, position: { column: 8 } },
+            { kind: "end", text: "", position: { column: 9 } },
+        ]);
+    });
+
+    it("scans a number, not an identifier, at a digit", () => {
+        expect(kinds("2result")).toEqual(["number", "result", "end"]);
+    });
+
     describe("whitespace", () => {
         it("skips spaces and tabs, which still count as columns", () => {
             expect(scanAll(" \t1\t+ 2  ")).toEqual([
@@ -114,8 +127,13 @@ describe("Scanner", () => {
             ["1 $ 2", 'unexpected character "$"', 3],
             [".5", 'unexpected character "."', 1],
             ["1.2.3", 'unexpected character "."', 4],
-            ["1e3", 'unexpected character "e"', 2],
-            ["0x10", 'unexpected character "x"', 2],
+            ["1e3", 'unknown identifier "e3"', 2],
+            ["0x10", 'unknown identifier "x10"', 2],
+            // An identifier is read whole, and must be a keyword.
+            ["results", 'unknown identifier "results"', 1],
+            ["result2", 'unknown identifier "result2"', 1],
+            ["1 + Result", 'unknown identifier "Result"', 5],
+            ["2 * _x", 'unknown identifier "_x"', 5],
             // Only ASCII digits are digits: this is an Arabic-Indic digit one.
             ["١", 'unexpected character "١"', 1],
             // A code point outside the BMP is reported whole.

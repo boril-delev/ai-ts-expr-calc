@@ -10,6 +10,16 @@ describe("operandsOf", () => {
         expect(operandsOf(ONE)).toEqual([]);
     });
 
+    it("returns no operands for a variable", () => {
+        expect(
+            operandsOf({
+                kind: "variable",
+                variable: "result",
+                position: { column: 1 },
+            }),
+        ).toEqual([]);
+    });
+
     it("returns the operand of a unary operation", () => {
         expect(
             operandsOf({ kind: "unary", operator: "negate", operand: ONE }),

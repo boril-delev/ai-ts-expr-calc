@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { DepthMeter } from "#/syntax-tree/depth-meter.ts";
-import { binary, number, unary } from "#tests/helpers/syntax-tree.ts";
+import { binary, number, unary, variable } from "#tests/helpers/syntax-tree.ts";
 
 describe("DepthMeter", () => {
     it("measures a number as 0 levels deep", () => {
         expect(new DepthMeter().measure(number(1))).toBe(0);
+    });
+
+    it("measures a variable as 0 levels deep", () => {
+        const meter = new DepthMeter();
+        expect(meter.measure(variable("result"))).toBe(0);
+        expect(meter.measure(unary("negate", variable("result")))).toBe(1);
     });
 
     it("measures an operation as one level deeper than its operand", () => {

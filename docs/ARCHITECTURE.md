@@ -3,13 +3,15 @@
 expr-calc turns a line of input into a result in stages: scanning, which splits
 the line into tokens, parsing, which turns the tokens into a syntax tree, and
 evaluating, which calculates the tree's value. A `Calculator` takes a line
-through all three, and the REPL reads the lines and prints their results.
+through all three, and keeps the values of the variables between lines, such as
+`result`, which it sets to each line's result. The REPL reads the lines and
+prints their results.
 
 ```text
        ┌────────────────────── Calculator ───────────────────────┐
 line → Source → Scanner → tokens → Parser → Expression → Evaluator → number
-                   └→ InputError ←───┘
-                      (message + Position + Notes)
+                   └→ InputError ←───┴───────────────────────┘ ↑       │
+                      (message + Position + Notes)         variables ←─┘
 ```
 
 ## Folders
@@ -25,9 +27,9 @@ coverage doesn't see it.
 What several test files share is in `tests/helpers/`, which they import
 through the `#tests/` alias:
 
-- `syntax-tree.ts` builds syntax trees with `number`, `unary` and `binary`,
-  and shows one as an S-expression, such as `(add 1 (negate 2))`, with
-  `toSExpression`.
+- `syntax-tree.ts` builds syntax trees with `number`, `variable`, `unary` and
+  `binary`, and shows one as an S-expression, such as `(add result (negate 2))`,
+  with `toSExpression`.
 - `input-error.ts` has `inputErrorOf`, which returns the message and column of
   the `InputError` that a function throws, and those of its notes, if it has
   any.
@@ -42,7 +44,8 @@ src/
 │   ├── limits.ts                        How deeply the input can nest
 │   ├── operators.ts                     The operators, by level of precedence
 │   ├── repl.ts                          The REPL's messages, prompt and commands
-│   └── syntax.ts                        Every character and text of the syntax
+│   ├── syntax.ts                        Every character and text of the syntax
+│   └── variables.ts                     The variables, and their keywords
 ├── errors/
 │   ├── describe-code-point.ts           How an error message shows a code point
 │   ├── input-error.ts                   InputError, an error in the input
@@ -57,6 +60,7 @@ src/
 │   └── token-scanners/
 │       ├── token-scanner.ts             TokenScanner, which scans one kind of token
 │       ├── end-scanner.ts               EndScanner, for the end of the input
+│       ├── identifier-scanner.ts        IdentifierScanner, for identifiers
 │       ├── number-scanner.ts            NumberScanner, for numbers
 │       └── symbol-scanner.ts            SymbolScanner, for operators and parentheses
 ├── parsing/
@@ -69,7 +73,8 @@ src/
 │       ├── group-parselet.ts            GroupParselet, for parentheses
 │       ├── infix-operator-parselet.ts   InfixOperatorParselet, for infix operators
 │       ├── number-parselet.ts           NumberParselet, for numbers
-│       └── prefix-operator-parselet.ts  PrefixOperatorParselet, for prefix operators
+│       ├── prefix-operator-parselet.ts  PrefixOperatorParselet, for prefix operators
+│       └── variable-parselet.ts         VariableParselet, for variables
 ├── syntax-tree/
 │   ├── depth-meter.ts                   DepthMeter, which measures how deep a tree is
 │   └── expression.ts                    Expression, the parser's output
@@ -90,20 +95,33 @@ src/
 ## Syntax
 
 `config/syntax.ts` holds every character and text of the syntax: the symbols
-(and the kind of token that each one makes), the digits, the decimal point and
-the whitespace. The scanners read them from there, so the syntax can change
-there without changing the scanners. For example, adding `"×": "multiply"` to
-`SYMBOLS` would make `×` a multiplication sign. Each token scanner also takes
-its part of the syntax as constructor arguments, which default to the config,
-so that tests can give it another syntax.
+and the keywords (and the kind of token that each one makes), the characters of
+identifiers, the digits, the decimal point and the whitespace. The scanners read
+them from there, so the syntax can change there without changing the scanners.
+For example, adding `"×": "multiply"` to `SYMBOLS` would make `×` a
+multiplication sign, and adding `ans: "result"` to `KEYWORDS` would make `ans`
+another keyword for `result`. Each token scanner also takes its part of the
+syntax as constructor arguments, which default to the config, so that tests can
+give it another syntax.
+
+An identifier is a code point that `isIdentifierStart` accepts (a letter or an
+underscore), then any code points that `isIdentifierPart` accepts (letters,
+underscores and digits). Its digits are those of numbers, `DIGITS`, so that the
+two agree on what a digit is, and a digit can't start an identifier, since it
+starts a number.
+A keyword is an identifier that means something, such as `result`. `KEYWORDS`
+maps the text of each keyword to the kind of token that it makes, as `SYMBOLS`
+does for symbols. So that a token's kind says which it is, the kinds of symbols
+and keywords must differ, and no symbol can start with what starts an
+identifier. The config's tests check both.
 
 The whitespace is checked with `isWhitespace`, by both the `Scanner`, which
 skips it between tokens, and the REPL, which ignores it around a command. So
 the two agree on what whitespace is, and it can change in one place.
 
 Tokens are told apart by their kind, not their text: the parser looks for a
-`"power"` token rather than for `**`. So a symbol's text can change, and a
-symbol can get alternatives, without changing the parser.
+`"power"` token rather than for `**`. So the text of a symbol or a keyword can
+change, and either can get alternatives, without changing the parser.
 
 ## Code points
 
@@ -119,12 +137,15 @@ command. It then takes the position that its text starts at, and
 in the whole line. `Cursor.rest` makes such a `Source` of what is left after the
 cursor.
 
-Every character that the scanners accept is in the Basic Multilingual Plane,
-so the column of an error would be the same in code units. Counting code
-points still matters: an error shows the whole character (`"🙂"`, not half of
-a surrogate pair), and nothing breaks if the syntax ever accepts other
+Every character that the scanners accept in a token is in the Basic
+Multilingual Plane, so the column of an error would be the same in code units.
+The `IdentifierScanner` reads letters outside it, such as `𝐱`, but only in an
+identifier that it rejects, at the identifier's start. Counting code points
+still matters: an error shows the whole character (`"🙂"`, not half of a
+surrogate pair), and nothing breaks if the syntax ever accepts other
 characters. So the tests check the counting where it shows: in `Source`, in
-`Cursor`, and in a `SymbolScanner` given symbols made of `🙂`.
+`Cursor`, in a `SymbolScanner` given symbols made of `🙂`, and in an
+`IdentifierScanner` given keywords made of `𝐱`.
 
 ## Errors
 
@@ -160,6 +181,12 @@ of token:
   digits. It also works out the number's value with `Number`, after rewriting
   the number with ASCII digits and `.`, and rejects a number too large for a
   64-bit float.
+- `IdentifierScanner` scans an identifier, which it reads whole, so `results`
+  and `result2` are each one identifier, rather than `result` and `s` or `2`.
+  It looks the identifier up in
+  a map from the text of each keyword to its kind, and rejects one that isn't a
+  keyword as an unknown identifier. A map, unlike an object, has no inherited
+  keys, such as `constructor`.
 - `SymbolScanner` looks symbols up in a map from their text to their kind,
   trying the longest first, so `**` is one token rather than two `*`.
 - `EndScanner` scans the end token at the end position. The end token
@@ -183,19 +210,24 @@ The parser's output is an `Expression`, a tree for the evaluator to calculate.
 Like `Token`, it is a discriminated union on `kind`:
 
 - `NumberExpression` holds a number's value.
+- `VariableExpression` holds the variable that a keyword refers to, such as
+  `result`, and the keyword's position in the input. It is the only node with
+  a position, because the evaluator reports an error in it if the variable has
+  no value.
 - `UnaryExpression` holds an operator and its operand, such as `-2`.
 - `BinaryExpression` holds an operator and its two operands, such as `1 + 2`.
 
 A node holds what its operator does, such as `"negate"` or `"add"`, rather
 than the kind of its token, because one kind of token can do different things:
-`-` is `"negate"` before an operand and `"subtract"` between two. Parentheses
-leave no node: they only shape the tree. The tree has its own folder because
-`config/operators.ts` and the evaluator use it too.
+`-` is `"negate"` before an operand and `"subtract"` between two. Likewise, a
+variable node holds the variable rather than the kind of its keyword.
+Parentheses leave no node: they only shape the tree. The tree has its own folder
+because the config and the evaluator use it too.
 
 `operandsOf` returns the operands of any kind of node, for code that doesn't
 need to know which operand is which, such as `formatTree` in the REPL.
-`DepthMeter` uses it to measure how deep a tree is: a number is 0 levels deep,
-and an operation is one level deeper than its deepest operand. It remembers the
+`DepthMeter` uses it to measure how deep a tree is: a number or a variable is 0
+levels deep, and an operation is one level deeper than its deepest operand. It remembers the
 depth of each node that it measures, so that the parser can measure each
 operation as it builds it, in constant time, without measuring the operation's
 operands again.
@@ -207,9 +239,10 @@ each of which parses one kind of construct, much as each token scanner scans
 one kind of token:
 
 - A `PrefixParselet` parses an expression that starts with its token:
-  `NumberParselet` parses a number, `GroupParselet` an expression in
-  parentheses, and `PrefixOperatorParselet` an operator such as the `-` of
-  `-2`, with its operand.
+  `NumberParselet` parses a number, `VariableParselet` a keyword that refers to
+  a variable, `GroupParselet` an expression in parentheses, and
+  `PrefixOperatorParselet` an operator such as the `-` of `-2`, with its
+  operand.
 - An `InfixParselet` parses the rest of an expression that continues with its
   token after an operand: `InfixOperatorParselet` parses an operator such as
   the `+` of `1 + 2`, with its right operand.
@@ -230,9 +263,9 @@ that kind, or what the caller tells it.
 
 To parse another kind of construct, such as a function call, write a parselet
 for it and add it to the grammar in `createGrammar`. Like the token scanners,
-`Parser` and `createGrammar` take their part of the syntax (the grammar and
-the levels of operators) as arguments, which default to the config, so that
-tests can give them another syntax.
+`Parser` and `createGrammar` take their part of the syntax (the grammar, the
+levels of operators and the variables) as arguments, which default to the
+config, so that tests can give them another syntax.
 
 ### Operators
 
@@ -268,14 +301,29 @@ with only those. The parser must then parse the text back into the same tree.
 They do so with the levels as they are, and in any order and with any
 associativity, so they also cover a new operator, or a change to the levels.
 
+### Variables
+
+`config/variables.ts` holds `VARIABLES`, a record over `Variable` in the syntax
+tree, so that TypeScript rejects a variable that isn't in it. It holds the kind
+of the keyword that refers to each variable, and what the help says that the
+variable holds. `createGrammar` gives each variable a `VariableParselet` for the
+kind of its keyword, which makes a `VariableExpression` at the keyword's
+position. So the parser tells keywords apart by kind, as it does operators, and
+a keyword that means something else could get a parselet of its own.
+
+To add a variable, add it to `Variable` in the syntax tree, a keyword for it to
+`KEYWORDS`, the kind of that keyword and its description to `VARIABLES`, and
+give it its value in the `Calculator`.
+
 ### Parse errors
 
 A parse error says what the parser expected and what it found instead, at the
 position of the token it found, such as `expected an expression, but found ")"`.
 `describeToken` shows the token by its text in quotes, or as "the end of the
 input". `describeTokenKind` shows an expected kind of token by the text of the
-symbol that makes it, which it looks up in `SYMBOLS` with `symbolOf`, so that
-the parser never contains a symbol's text.
+symbol or keyword that makes it, which it looks up in `SYMBOLS` with `symbolOf`
+or in `KEYWORDS` with `keywordOf`, so that the parser never contains the text
+of either.
 
 An expression ends with a token of its own: the whole input with the end of
 the input, which `Parser.parse` expects, and an expression in parentheses with
@@ -332,11 +380,15 @@ recurse.
 ## Evaluating
 
 `Evaluator.evaluate` calculates the value of an `Expression` with a `switch` on
-the kind of node: a number is its value, and an operator applies its operation
-to the values of its operands. TypeScript checks that the `switch` handles
-every kind of node. The evaluator evaluates the left operand before the right,
-so that once evaluating can fail, the first error in the input is the one
+the kind of node: a number is its value, a variable is the value that it has,
+and an operator applies its operation to the values of its operands. TypeScript
+checks that the `switch` handles every kind of node. The evaluator evaluates the
+left operand before the right, so that the first error in the input is the one
 reported, as with the scanner and the parser.
+
+The evaluator keeps nothing between expressions: `evaluate` takes the values of
+the variables as an argument, a map without an entry for a variable that has no
+value.
 
 `evaluating/operations.ts` holds `OPERATIONS`: a function for each thing that
 an operator does, such as `"negate"` or `"add"`. They are records over
@@ -347,9 +399,10 @@ give it others.
 
 The operations are JavaScript's arithmetic on 64-bit floats, which never
 throws: `1 / 0` is `Infinity`, `0 / 0` is `NaN`, and a result too large for a
-float, such as that of `10 ** 400`, is `Infinity`. So evaluating has no errors
-yet. Once it has some, the nodes of the syntax tree will need their positions
-in the input, for the `InputError`s.
+float, such as that of `10 ** 400`, is `Infinity`. So the only error in
+evaluating is a variable without a value, such as `result` before the first
+result. The evaluator throws it at the variable's position, which is why a
+`VariableExpression`, unlike the other nodes, has one.
 
 The evaluator is recursive, once per level of the tree, so a tree thousands of
 levels deep would overflow the call stack. The parser doesn't build trees that
@@ -361,10 +414,15 @@ deep: it limits their depth (see [Depth limits](#depth-limits)).
 the line, a `Scanner` of the source and a `Parser` of the scanner, then has its
 `Evaluator` calculate the parser's tree. It passes on the stages'
 `InputError`s. The scanner and the parser hold their place in the line, so
-each line gets new ones, but the evaluator keeps nothing between lines, so one
-calculator can calculate any number of them. `Calculator.parse` takes a `Source`
-through only the stages before evaluating, and returns its syntax tree. The REPL
-uses the calculator rather than the stages themselves.
+each line gets new ones, and the evaluator keeps nothing between lines, so one
+calculator can calculate any number of them.
+
+What the calculator keeps between lines is the values of the variables. Once it
+has evaluated a line, it makes the result the value of `result`, for the lines
+after it. A line with an error throws before that, so it leaves `result` as it
+was. `Calculator.parse` takes a `Source` through only the stages before
+evaluating, and returns its syntax tree, so it uses and changes no variable. The
+REPL uses the calculator rather than the stages themselves.
 
 ## REPL
 
@@ -411,11 +469,13 @@ that bind most tightly come last. It finds an operator's symbols in `SYMBOLS`,
 by the kind of token that the level gives it, and its name in `OPERATOR_NAMES`,
 a record over `UnaryOperator` and `BinaryOperator`, so that TypeScript rejects
 an operator without a name. Parentheses are in no level, so it adds them itself,
-at the end.
+at the end. Last, it lists the variables of `VARIABLES`, each with its
+description and the keywords of `KEYWORDS` that make the kind of its keyword.
 
 `formatTree` shows the syntax tree that `Calculator.parse` returns for the
 argument of `:tree`. It walks the tree with `operandsOf`, so it doesn't need to
-know the kinds of operation, and labels each with what its operator does.
+know the kinds of operation, and labels each operation with what its operator
+does, and each variable with what it is, such as `result`.
 
 `promptForLines` handles each line in readline's `"line"` event, as soon as
 readline reads it, rather than with `for await (const line of lines)`. The

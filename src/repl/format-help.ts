@@ -4,23 +4,36 @@ import {
     type OperatorLevel,
 } from "#/config/operators.ts";
 import { COMMAND_PREFIX, type CommandInfo, COMMANDS } from "#/config/repl.ts";
-import { type SymbolKind, symbolOf, SYMBOLS } from "#/config/syntax.ts";
+import {
+    type KeywordKind,
+    KEYWORDS,
+    keywordsOf,
+    type SymbolKind,
+    symbolOf,
+    SYMBOLS,
+} from "#/config/syntax.ts";
+import { type VariableInfo, VARIABLES } from "#/config/variables.ts";
+import type { Variable } from "#/syntax-tree/expression.ts";
 
 type Symbols = Readonly<Record<string, SymbolKind>>;
+
+type Keywords = Readonly<Record<string, KeywordKind>>;
 
 /** What to type, and what it means */
 type Row = readonly [usage: string, meaning: string];
 
 /**
- * Formats the help: a list of the commands, and one of the operators, with a
- * line for each level of precedence, from the lowest to the highest.
- * Parentheses come after the levels, as they bind more tightly than any of
- * them.
+ * Formats the help: a list of the commands, one of the operators, with a line
+ * for each level of precedence, from the lowest to the highest, and one of the
+ * variables. Parentheses come after the levels, as they bind more tightly than
+ * any of them.
  */
 export function formatHelp(
     commands: Readonly<Record<string, CommandInfo>> = COMMANDS,
     levels: readonly OperatorLevel[] = OPERATOR_LEVELS,
     symbols: Symbols = SYMBOLS,
+    variables: Readonly<Record<Variable, VariableInfo>> = VARIABLES,
+    keywords: Keywords = KEYWORDS,
 ): string {
     return [
         "Commands:",
@@ -31,6 +44,11 @@ export function formatHelp(
             ...levels.toReversed().map((level) => levelRow(level, symbols)),
             parenthesesRow(symbols),
         ]),
+        "",
+        "Variables:",
+        ...formatTable(
+            Object.values(variables).map((info) => variableRow(info, keywords)),
+        ),
     ].join("\n");
 }
 
@@ -66,6 +84,14 @@ function levelRow(level: OperatorLevel, symbols: Symbols): Row {
         }
     }
     return [usages.join(", "), Array.from(names).join(", ")];
+}
+
+function variableRow(
+    { keyword, description }: VariableInfo,
+    keywords: Keywords,
+): Row {
+    // Several keywords can refer to the same variable.
+    return [keywordsOf(keyword, keywords).join(", "), description];
 }
 
 /** Returns a line for each row, indented, with the meanings lined up. */

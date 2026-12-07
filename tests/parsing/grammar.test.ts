@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OperatorLevel } from "#/config/operators.ts";
+import { VARIABLES } from "#/config/variables.ts";
 import { createGrammar, type Grammar } from "#/parsing/grammar.ts";
 import { Parser } from "#/parsing/parser.ts";
 import { Scanner } from "#/scanning/scanner.ts";
@@ -12,10 +13,10 @@ function parse(text: string, grammar: Grammar): string {
 }
 
 describe("createGrammar", () => {
-    it("has parselets for numbers, parentheses and the config's operators", () => {
+    it("has parselets for numbers, parentheses, and the config's operators and variables", () => {
         const grammar = createGrammar();
         expect(new Set(grammar.prefix.keys())).toEqual(
-            new Set(["number", "open-paren", "plus", "minus"]),
+            new Set(["number", "open-paren", "plus", "minus", "result"]),
         );
         expect(new Set(grammar.infix.keys())).toEqual(
             new Set(["power", "multiply", "divide", "plus", "minus"]),
@@ -88,7 +89,12 @@ describe("createGrammar", () => {
         expect(parse("-1 * 2", grammar)).toBe("(multiply (negate 1) 2)");
     });
 
-    it("has only numbers and parentheses without any levels", () => {
+    it("gives each variable a parselet for the kind of its keyword", () => {
+        expect(parse("-result", createGrammar())).toBe("(negate result)");
+        expect(parse("(result)", createGrammar([], VARIABLES))).toBe("result");
+    });
+
+    it("has only numbers, parentheses and variables without any levels", () => {
         const grammar = createGrammar([]);
         expect(parse("(1)", grammar)).toBe("1");
         expect(() => parse("1 + 2", grammar)).toThrow(

@@ -4,12 +4,63 @@ import { OPERATIONS } from "#/evaluating/operations.ts";
 import type {
     BinaryOperator,
     UnaryOperator,
+    Variable,
 } from "#/syntax-tree/expression.ts";
-import { binary, number, unary } from "#tests/helpers/syntax-tree.ts";
+import { inputErrorOf } from "#tests/helpers/input-error.ts";
+import { binary, number, unary, variable } from "#tests/helpers/syntax-tree.ts";
 
 describe("Evaluator", () => {
     it("evaluates a number to its value", () => {
         expect(new Evaluator().evaluate(number(0.5))).toBe(0.5);
+    });
+
+    describe("variables", () => {
+        const variables = new Map<Variable, number>([["result", 3]]);
+
+        it("evaluates a variable to its value", () => {
+            expect(
+                new Evaluator().evaluate(variable("result"), variables),
+            ).toBe(3);
+        });
+
+        it("evaluates the variables in an operation", () => {
+            // -result * result
+            const expression = binary(
+                "multiply",
+                unary("negate", variable("result")),
+                variable("result"),
+            );
+            expect(new Evaluator().evaluate(expression, variables)).toBe(-9);
+        });
+
+        it("rejects a variable without a value, at its position", () => {
+            const evaluate = (): number =>
+                new Evaluator().evaluate(variable("result", 5), new Map());
+            expect(inputErrorOf(evaluate)).toEqual({
+                message: '"result" has no value yet',
+                column: 5,
+            });
+        });
+
+        it("has no variables with a value by default", () => {
+            expect(
+                inputErrorOf(() =>
+                    new Evaluator().evaluate(variable("result")),
+                ),
+            ).toMatchObject({ message: '"result" has no value yet' });
+        });
+
+        it("reports the first error in the input, in the left operand", () => {
+            // result + result
+            const expression = binary(
+                "add",
+                variable("result", 1),
+                variable("result", 10),
+            );
+            expect(
+                inputErrorOf(() => new Evaluator().evaluate(expression)),
+            ).toMatchObject({ column: 1 });
+        });
     });
 
     it.each<[UnaryOperator, number, number]>([

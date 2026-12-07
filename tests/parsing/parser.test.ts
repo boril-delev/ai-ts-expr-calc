@@ -22,6 +22,7 @@ import {
     number,
     toSExpression,
     unary,
+    variable,
 } from "#tests/helpers/syntax-tree.ts";
 
 function parserOf(text: string): Parser {
@@ -110,6 +111,48 @@ describe("Parser", () => {
             ["-(-2) ** 2", "(negate (power (negate 2) 2))"],
         ])("parses %s as %s", (text, expected) => {
             expect(parse(text)).toBe(expected);
+        });
+    });
+
+    describe("variables", () => {
+        it.each([
+            ["result", "result"],
+            ["(result)", "result"],
+            ["-result", "(negate result)"],
+            ["result + 1", "(add result 1)"],
+            ["2 ** result", "(power 2 result)"],
+            ["result * result", "(multiply result result)"],
+        ])("parses %s as %s", (text, expected) => {
+            expect(parse(text)).toBe(expected);
+        });
+
+        it("gives a variable the position of its keyword", () => {
+            expect(parserOf("1 + result").parse()).toEqual(
+                binary("add", number(1), variable("result", 5)),
+            );
+        });
+
+        it.each([
+            [
+                "result result",
+                'expected an operator or the end of the input, but found "result"',
+                8,
+            ],
+            [
+                "result 2",
+                'expected an operator or the end of the input, but found "2"',
+                8,
+            ],
+            [
+                "2 result",
+                'expected an operator or the end of the input, but found "result"',
+                3,
+            ],
+        ])("rejects %j: %s at column %i", (text, message, column) => {
+            expect(inputErrorOf(() => parse(text))).toEqual({
+                message,
+                column,
+            });
         });
     });
 
@@ -456,6 +499,8 @@ describe("Parser", () => {
                 switch (expression.kind) {
                 case "number":
                     return String(expression.value);
+                case "variable":
+                    return expression.variable;
                 case "unary": {
                     const { symbol, operandPrecedence } = this.#syntaxOf(
                         expression.operator,
@@ -497,7 +542,7 @@ describe("Parser", () => {
                 precedence: number,
                 follower: number,
             ): string {
-                if (operand.kind === "number") {
+                if (operand.kind === "number" || operand.kind === "variable") {
                     return this.#print(operand, follower);
                 }
                 const syntax = this.#syntaxOf(operand.operator);

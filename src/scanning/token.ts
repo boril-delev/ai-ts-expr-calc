@@ -1,7 +1,7 @@
-import type { SymbolKind } from "#/config/syntax.ts";
+import type { KeywordKind, SymbolKind } from "#/config/syntax.ts";
 import type { Position } from "#/source/position.ts";
 
-export type Token = NumberToken | SymbolToken | EndToken;
+export type Token = NumberToken | SymbolToken | KeywordToken | EndToken;
 
 export type TokenKind = Token["kind"];
 
@@ -14,6 +14,12 @@ export interface NumberToken {
 
 export interface SymbolToken {
     readonly kind: SymbolKind;
+    readonly text: string;
+    readonly position: Position;
+}
+
+export interface KeywordToken {
+    readonly kind: KeywordKind;
     readonly text: string;
     readonly position: Position;
 }

@@ -4,7 +4,8 @@ import { formatResult } from "./format-result.ts";
 /**
  * Formats a syntax tree with each node on a line of its own, and its operands
  * below it, joined to it by lines. An operation is shown by what its operator
- * does, such as `add`, and a number as a result is.
+ * does, such as `add`, a variable by what it is, such as `result`, and a
+ * number as a result is.
  *
  * It recurses once per level of the tree, like the evaluator, so it also
  * relies on the parser's limit on how deep its trees can be (see
@@ -42,7 +43,13 @@ function addLines(
 }
 
 function labelOf(expression: Expression): string {
-    return expression.kind === "number"
-        ? formatResult(expression.value)
-        : expression.operator;
+    switch (expression.kind) {
+    case "number":
+        return formatResult(expression.value);
+    case "variable":
+        return expression.variable;
+    case "unary":
+    case "binary":
+        return expression.operator;
+    }
 }

@@ -5,12 +5,14 @@ import type { Source } from "#/source/source.ts";
 import { Cursor } from "./cursor.ts";
 import type { Token } from "./token.ts";
 import { EndScanner } from "./token-scanners/end-scanner.ts";
+import { IdentifierScanner } from "./token-scanners/identifier-scanner.ts";
 import { NumberScanner } from "./token-scanners/number-scanner.ts";
 import { SymbolScanner } from "./token-scanners/symbol-scanner.ts";
 import type { TokenScanner } from "./token-scanners/token-scanner.ts";
 
 const TOKEN_SCANNERS: readonly TokenScanner[] = [
     new NumberScanner(),
+    new IdentifierScanner(),
     new SymbolScanner(),
     new EndScanner(),
 ];

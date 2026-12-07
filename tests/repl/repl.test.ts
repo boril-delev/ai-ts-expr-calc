@@ -52,10 +52,10 @@ describe("Repl", () => {
         });
 
         it.each([
-            ["QUIT", 'unexpected character "Q"'],
-            ["quit now", 'unexpected character "q"'],
+            ["QUIT", 'unknown identifier "QUIT"'],
+            ["quit now", 'unknown identifier "quit"'],
             // Like the calculator, it only skips spaces and tabs.
-            ["quit ", 'unexpected character "q"'],
+            ["quit ", 'unknown identifier "quit"'],
         ])("is not %j, which is calculated: %s", async (line, message) => {
             expect(await session(`${line}\n`)).toBe(
                 `> col 1: error: ${message}\n> \n`,
@@ -95,11 +95,37 @@ describe("Repl", () => {
                 "> col 6: error: expected an expression, but found the end of the input\n> \n",
             );
         });
+
+        it("prints a variable, even before it has a value", async () => {
+            expect(await session(":tree result * 2\n")).toBe(
+                "> multiply\n├── result\n└── 2\n> \n",
+            );
+        });
+    });
+
+    describe("result", () => {
+        it("is the result of the last line that was calculated", async () => {
+            expect(await session("1 + 2\nresult + 1\nresult * result\n")).toBe(
+                "> 3\n> 4\n> 16\n> \n",
+            );
+        });
+
+        it("is an error at its column before the first result", async () => {
+            expect(await session("1 + result\n")).toBe(
+                '> col 5: error: "result" has no value yet\n> \n',
+            );
+        });
+
+        it("is left as it was by an error or a command", async () => {
+            expect(await session("2\n1 +\n:tree 5\n:help\nresult\n")).toBe(
+                `> 2\n> col 4: error: expected an expression, but found the end of the input\n> 5\n> ${formatHelp()}\n> 2\n> \n`,
+            );
+        });
     });
 
     it("calculates a command's name without the prefix", async () => {
         expect(await session("quit\n1 + 2\n")).toBe(
-            '> col 1: error: unexpected character "q"\n> 3\n> \n',
+            '> col 1: error: unknown identifier "quit"\n> 3\n> \n',
         );
     });
 

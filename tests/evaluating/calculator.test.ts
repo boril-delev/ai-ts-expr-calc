@@ -72,10 +72,75 @@ describe("Calculator", () => {
         expect(calculator.calculate("2 * 3")).toBe(6);
     });
 
+    describe("result", () => {
+        it("is the result of the last line that it calculated", () => {
+            const calculator = new Calculator();
+            expect(calculator.calculate("1 + 2")).toBe(3);
+            expect(calculator.calculate("result + 1")).toBe(4);
+            expect(calculator.calculate("result * result")).toBe(16);
+            expect(calculator.calculate("-result")).toBe(-16);
+        });
+
+        it("has no value before the first line, which is an error at its column", () => {
+            expect(inputErrorOf(() => calculate("1 + result"))).toEqual({
+                message: '"result" has no value yet',
+                column: 5,
+            });
+        });
+
+        it("is left as it was by a line with an error", () => {
+            const calculator = new Calculator();
+            calculator.calculate("2");
+            expect(() => calculator.calculate("result +")).toThrow(InputError);
+            expect(() => calculator.calculate("result + $")).toThrow(
+                InputError,
+            );
+            expect(calculator.calculate("result")).toBe(2);
+        });
+
+        it("still has no value after a first line with an error", () => {
+            const calculator = new Calculator();
+            expect(() => calculator.calculate("1 +")).toThrow(InputError);
+            expect(inputErrorOf(() => calculator.calculate("result"))).toEqual({
+                message: '"result" has no value yet',
+                column: 1,
+            });
+        });
+
+        it.each([
+            ["0 * -1", -0],
+            ["0 / 0", NaN],
+            ["1 / 0", Infinity],
+        ])("keeps the result of %s, %s, as it is", (line, value) => {
+            const calculator = new Calculator();
+            calculator.calculate(line);
+            expect(calculator.calculate("result")).toBe(value);
+        });
+
+        it("is kept by each calculator for itself", () => {
+            new Calculator().calculate("1");
+            expect(
+                inputErrorOf(() => new Calculator().calculate("result")),
+            ).toMatchObject({ message: '"result" has no value yet' });
+        });
+    });
+
     describe("parse", () => {
         it("parses a source into a syntax tree", () => {
             const tree = new Calculator().parse(new Source("1 + -2"));
             expect(toSExpression(tree)).toBe("(add 1 (negate 2))");
+        });
+
+        it("parses a variable without needing its value", () => {
+            const tree = new Calculator().parse(new Source("result * 2"));
+            expect(toSExpression(tree)).toBe("(multiply result 2)");
+        });
+
+        it("changes no variable", () => {
+            const calculator = new Calculator();
+            calculator.calculate("5");
+            calculator.parse(new Source("1 + 2"));
+            expect(calculator.calculate("result")).toBe(5);
         });
 
         it("rejects a source that is not one valid expression, at its position in the line", () => {

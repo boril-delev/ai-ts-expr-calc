@@ -5,6 +5,7 @@ An interactive REPL that calculates the result of arithmetic expressions.
 ## Behavior
 
 - It calculates the result of an expression.
+- An expression can use the last result, as `result`.
 - It uses JavaScript's 64-bit floating-point numbers for calculations.
 - The UI is an interactive REPL: the program prompts with `> `, the user types
   an expression (or `:quit` to exit), and the program prints the result. When
@@ -38,13 +39,14 @@ edited, and ↑ and ↓ go through the earlier lines.
 A line that starts with `:` is a command rather than an expression. Spaces and
 tabs can go around it.
 
-| Command              | Description                              |
-| -------------------- | ---------------------------------------- |
-| `:help`              | Lists the commands and the operators     |
-| `:quit`              | Ends the REPL                            |
-| `:tree <expression>` | Prints the syntax tree of the expression |
+| Command              | Description                                 |
+| -------------------- | ------------------------------------------- |
+| `:help`              | Lists the commands, operators and variables |
+| `:quit`              | Ends the REPL                               |
+| `:tree <expression>` | Prints the syntax tree of the expression    |
 
-The help lists the operators with a line for each level of priority:
+The help lists the commands, then the operators, with a line for each level of
+priority, then the variables:
 
 ```text
 > :help
@@ -59,12 +61,16 @@ Operators, from the lowest priority to the highest:
   +a, -a        unary plus, unary minus
   a ** b        exponentiation
   (a)           parentheses
+
+Variables:
+  result  the result of the last calculation
 > :quit
 ```
 
 The syntax tree shows how the operators of an expression group. Each operator is
-shown by what it does, with its operands below it, and each number the way
-results are printed. Parentheses aren't shown, since they only group:
+shown by what it does, with its operands below it, each number the way results
+are printed, and each variable as its keyword, such as `result`. Parentheses
+aren't shown, since they only group:
 
 ```text
 > :tree -2 ** 2 + 1
@@ -139,11 +145,46 @@ one or more digits. For example, `7`, `3.14` and `00.0100` are numbers, but
 A number is rounded to the nearest 64-bit floating-point number, so `0.1` is
 not exact, and a number too small for one becomes `0`.
 
+### Variables
+
+A variable stands for a number. There is one so far: `result`, the result of
+the last line that was calculated. It can go wherever a number can, such as in
+`-result` or `2 ** result`. A line with an error doesn't change it, and neither
+does a command. Before any line has been calculated, it has no value, and using
+it is an error:
+
+```text
+> result + 1
+col 1: error: "result" has no value yet
+> 1 + 2
+3
+> result + 1
+4
+> result * result
+16
+> 1 +
+col 4: error: expected an expression, but found the end of the input
+> result
+16
+> results
+col 1: error: unknown identifier "results"
+> :quit
+```
+
+`result` is a keyword: an identifier that means something. An identifier is a
+letter or an underscore (`_`), followed by any number of letters, digits (`0` to
+`9`) and underscores, such as `x`, `x1`, `_x` or `a_b`. A digit can't start an
+identifier, since it starts a number. The letters can be of any alphabet, and
+case matters. An identifier is read as a whole, so `results` and `result2`
+aren't `result` followed by `s` or `2`. One that isn't a keyword is an error,
+such as `foo`, `Result`, `results` or `result2`.
+
 ### Whitespace
 
-Spaces and tabs can go between numbers, operators and parentheses, and are
-ignored. They can't go inside a number or a `**`: `1 2` and `2 * * 3` are
-errors. Other whitespace, such as a no-break space, is an error.
+Spaces and tabs can go between numbers, identifiers, operators and parentheses,
+and are ignored. They can't go inside a number, an identifier or a `**`: `1 2`,
+`res ult` and `2 * * 3` are errors. Other whitespace, such as a no-break space,
+is an error.
 
 ### Nesting
 
