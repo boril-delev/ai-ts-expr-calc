@@ -9,14 +9,8 @@ import { formatTree } from "./format-tree.ts";
 import { parseCommand } from "./parse-command.ts";
 import { type LineOutcome, promptForLines } from "./prompt-for-lines.ts";
 
-/** @throws {InputError} If the argument is invalid. */
 type Action = (argument: Source) => LineOutcome;
 
-/**
- * Prints the initial message, then prompts for lines, and runs each one that is
- * a command. It calculates the others, and prints their results. It prints the
- * errors in both.
- */
 export class Repl {
     readonly #input: NodeJS.ReadableStream;
 
@@ -24,7 +18,6 @@ export class Repl {
 
     readonly #calculator: Calculator;
 
-    /** What each command does. TypeScript rejects a command without one. */
     readonly #actions: Readonly<Record<Command, Action>> = {
         help: () => this.#print(formatHelp()),
         quit: () => "stop",
@@ -42,14 +35,7 @@ export class Repl {
         this.#calculator = calculator;
     }
 
-    /**
-     * Runs until the user quits, the input ends or the output is closed. An
-     * error other than an InputError (a bug, or the output failing) ends the
-     * REPL, and the promise rejects with it.
-     */
     run(): Promise<void> {
-        // If the output is closed already, its error comes after this write,
-        // by when promptForLines listens for it.
         this.#print(INITIAL_MESSAGE);
         return promptForLines(this.#input, this.#output, PROMPT, (line) =>
             this.#handleLine(line),
@@ -70,7 +56,6 @@ export class Repl {
         }
     }
 
-    /** @throws {InputError} If the line is not one valid expression. */
     #calculate(line: string): LineOutcome {
         return this.#print(formatResult(this.#calculator.calculate(line)));
     }

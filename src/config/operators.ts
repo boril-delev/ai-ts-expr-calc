@@ -4,14 +4,6 @@ import type {
 } from "#/syntax-tree/expression.ts";
 import type { SymbolKind } from "./syntax.ts";
 
-/**
- * The calculator's operators: what each one does, how tightly it binds and,
- * for an infix operator, how a chain of them groups. The parser builds its
- * operator parselets from here, and the help its list of operators, so
- * operators can be added, removed or given another precedence here without
- * changing either.
- */
-
 export type OperatorLevel = PrefixOperatorLevel | InfixOperatorLevel;
 
 export interface PrefixOperatorLevel {
@@ -31,14 +23,6 @@ export type OperatorsByKind<Operator> = Readonly<
 
 export type Associativity = "left" | "right";
 
-/**
- * The operators, by level of precedence from the highest to the lowest: the
- * operators of a level bind more tightly than those of the levels after it.
- * Parentheses come before all of them, but the parser handles them itself.
- *
- * A kind of token can be both a prefix and an infix operator, such as
- * `"minus"`, but not two prefix or two infix operators.
- */
 export const OPERATOR_LEVELS: readonly OperatorLevel[] = [
     {
         fixity: "infix",
@@ -61,7 +45,6 @@ export const OPERATOR_LEVELS: readonly OperatorLevel[] = [
     },
 ];
 
-/** What the help calls each operator. */
 export const OPERATOR_NAMES: Readonly<
     Record<UnaryOperator | BinaryOperator, string>
 > = {

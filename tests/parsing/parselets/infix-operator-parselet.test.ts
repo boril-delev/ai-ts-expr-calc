@@ -7,11 +7,6 @@ import { Scanner } from "#/scanning/scanner.ts";
 import { Source } from "#/source/source.ts";
 import { toSExpression } from "#tests/helpers/syntax-tree.ts";
 
-/**
- * Numbers, and from the most tightly binding operator to the least: `**`,
- * which groups from the right, then `*` and then `-`, which group from the
- * left.
- */
 const GRAMMAR: Grammar = {
     prefix: new Map([["number", new NumberParselet()]]),
     infix: new Map([
@@ -51,7 +46,6 @@ describe("InfixOperatorParselet", () => {
 
     it("leaves out of its right operand the operators that bind less tightly", () => {
         expect(parse("1 * 2 - 3")).toBe("(subtract (multiply 1 2) 3)");
-        // Even though `**` groups from the right
         expect(parse("2 ** 3 * 4")).toBe("(multiply (power 2 3) 4)");
     });
 });

@@ -31,8 +31,6 @@ export default defineConfig(
                                 'Import from parent folders through the #/ alias for src/ or the #tests/ alias for tests/, for example "#/foo.ts".',
                         },
                         {
-                            // TypeScript and Vitest accept `.js` for a `.ts`
-                            // file, but Node.js does not.
                             regex: "^(\\.|#|#tests)/.*\\.js$",
                             message:
                                 "Use the .ts extension: Node.js runs the .ts files directly.",
@@ -40,11 +38,6 @@ export default defineConfig(
                     ],
                 },
             ],
-            // Sorts imports by group, then by path, and the names in their
-            // braces. The groups are the plugin's default ones (side effects,
-            // `node:` built-ins, packages, other imports such as `#/`, then
-            // relative imports), but in one list, so that no blank lines
-            // separate them.
             "simple-import-sort/imports": [
                 "error",
                 { groups: [["^\\u0000", "^node:", "^@?\\w", "^", "^\\."]] },
@@ -57,8 +50,6 @@ export default defineConfig(
                         "Use `while (true)` rather than a `for` loop without a condition.",
                 },
             ],
-            // Allows `while (true)`. ESLint's `no-constant-condition` still
-            // rejects the other constant loop conditions, such as `while (1)`.
             "@typescript-eslint/no-unnecessary-condition": [
                 "error",
                 { allowConstantLoopConditions: "only-allowed-literals" },
@@ -66,10 +57,8 @@ export default defineConfig(
         },
     },
     {
-        // JavaScript files (such as this one) are not part of tsconfig.json.
         files: ["**/*.js"],
         extends: [tseslint.configs.disableTypeChecked],
     },
-    // Turns off the rules that conflict with Prettier, so it must come last.
     prettier,
 );

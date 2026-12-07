@@ -34,7 +34,6 @@ describe("Calculator", () => {
         ["(1 + 2) * 3", 9],
         ["-0", -0],
         ["0 * -1", -0],
-        // A number can't be too large for a 64-bit float, but a result can.
         ["10 ** 400", Infinity],
     ])("calculates %j as %s", (line, value) => {
         expect(calculate(line)).toBe(value);
@@ -181,14 +180,12 @@ describe("Calculator", () => {
                 nesting + 2,
             ],
             [
-                // The 2 after the nth "**" is at column 5n + 1.
                 "a chain of 100,000 **",
                 `2${" ** 2".repeat(100_000)}`,
                 "expression is nested too deeply",
                 5 * (nesting + 1) + 1,
             ],
             [
-                // The nth "+" is at column 4n - 1.
                 "a chain of 100,000 +",
                 `1${" + 1".repeat(100_000)}`,
                 "operations are nested too deeply",

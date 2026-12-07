@@ -196,17 +196,12 @@ describe("Parser", () => {
             ["(", "expected an expression, but found the end of the input", 2],
             ["1 + * 2", 'expected an expression, but found "*"', 5],
             ["* 2", 'expected an expression, but found "*"', 1],
-            // Whitespace can't go inside a `**`.
             ["2 * * 3", 'expected an expression, but found "*"', 5],
             ["1 ** ** 2", 'expected an expression, but found "**"', 6],
             [")", 'expected an expression, but found ")"', 1],
             ["()", 'expected an expression, but found ")"', 2],
-            // Where an expression is expected, a `)` is a token that can't
-            // start one, even if it closes nothing.
             ["1 + )", 'expected an expression, but found ")"', 5],
-            // After an expression, an operator could also go there.
             ["(1 2)", 'expected an operator or ")", but found "2"', 4],
-            // Whitespace can't go inside a number.
             [
                 "1 2",
                 'expected an operator or the end of the input, but found "2"',
@@ -217,7 +212,6 @@ describe("Parser", () => {
                 'expected an operator or the end of the input, but found "("',
                 3,
             ],
-            // After the whole expression, a `)` closes nothing.
             ["1 + 2)", 'unmatched ")"', 6],
             ["1 )", 'unmatched ")"', 3],
             ["(1))", 'unmatched ")"', 4],
@@ -230,10 +224,7 @@ describe("Parser", () => {
 
         it.each([
             ["(1 + 2", 7, 1],
-            // The innermost one finds the end of the input first.
             ["((1 + 2", 8, 2],
-            // The note is at the parenthesis that is still open, not at the
-            // last one.
             ["(1 * (2)", 9, 1],
         ])(
             "rejects %j as an unclosed parenthesis at the end of the input (column %i), with a note at column %i",
@@ -307,8 +298,6 @@ describe("Parser", () => {
                 ["--1", 2],
                 ["2 ** 2 ** 1", 2],
                 ["-(-(1))", 4],
-                // The right operand of an infix operator is nested one level
-                // deeper, but not the left one.
                 ["1 - 2 - 3", 1],
                 ["1 + 2 * 3", 2],
                 ["((1) - 2) - 3", 2],
@@ -322,7 +311,6 @@ describe("Parser", () => {
                 ).toMatchObject({ message: "expression is nested too deeply" });
             });
 
-            // At the first token of the expression that is nested too deeply
             it.each([
                 ["(((1)))", 4],
                 ["---1", 4],
@@ -362,7 +350,6 @@ describe("Parser", () => {
                 ["1 - (2 - 3)", 2],
                 ["2 ** 3 ** 4", 2],
                 ["-(1 + 2) * 3", 3],
-                // Parentheses leave no node in the tree.
                 ["(((1 + 2))) * 3", 2],
             ])("nests the operations of %s to a depth of %i", (text, depth) => {
                 const limits = { nesting: 100, tree: depth };
@@ -376,7 +363,6 @@ describe("Parser", () => {
                 });
             });
 
-            // At the operator that nests the operations too deeply
             it.each([
                 ["1 + 2 + 3 + 4", 11],
                 ["---1", 1],
@@ -411,7 +397,6 @@ describe("Parser", () => {
                 return `${"(".repeat(depth)}1${")".repeat(depth)}`;
             }
 
-            /** `1 + 1 + ... + 1`, whose nth `+` is at column 4n - 1 */
             function additions(count: number): string {
                 return `1${" + 1".repeat(count)}`;
             }
@@ -438,28 +423,13 @@ describe("Parser", () => {
         });
     });
 
-    // Property-based tests: fast-check generates syntax trees, and the parser
-    // must parse each one back from its text.
     describe("any syntax tree", () => {
-        /** How the parser reads an operator */
         interface OperatorSyntax {
-            /** A symbol that makes the operator's kind of token */
             readonly symbol: string;
-            /** The precedence that `createGrammar` gives the operator's level */
             readonly precedence: number;
-            /**
-             * The precedence that the parser parses the operand (the right
-             * one, of an infix operator) at: the operand takes in the infix
-             * operators of a higher precedence.
-             */
             readonly operandPrecedence: number;
         }
 
-        /**
-         * Prints syntax trees as expressions, with only the parentheses that a
-         * parser with the same levels of operators needs to parse each one
-         * back into the same tree.
-         */
         class Printer {
             readonly #syntax = new Map<
                 UnaryOperator | BinaryOperator,
@@ -491,10 +461,6 @@ describe("Parser", () => {
                 return this.#print(expression, 0);
             }
 
-            /**
-             * @param follower The precedence of the infix operator after the
-             *     expression, or 0 if there is none.
-             */
             #print(expression: Expression, follower: number): string {
                 switch (expression.kind) {
                 case "number":
@@ -515,8 +481,6 @@ describe("Parser", () => {
                 case "binary": {
                     const { symbol, precedence, operandPrecedence } =
                         this.#syntaxOf(expression.operator);
-                    // The left operand needs parentheses only if it would take
-                    // in this operator, which follows it.
                     const left = this.#printOperand(
                         expression.left,
                         0,
@@ -532,11 +496,6 @@ describe("Parser", () => {
                 }
             }
 
-            /**
-             * Prints an operand that the parser parses at `precedence`, and
-             * that the infix operator of precedence `follower` follows (0 if
-             * none does), in parentheses if the parser would read it otherwise.
-             */
             #printOperand(
                 operand: Expression,
                 precedence: number,
@@ -546,11 +505,8 @@ describe("Parser", () => {
                     return this.#print(operand, follower);
                 }
                 const syntax = this.#syntaxOf(operand.operator);
-                // Any operand can start with a prefix operator, but a binary
-                // operation is taken in only if it binds more tightly.
                 const isTakenIn =
                     operand.kind === "unary" || syntax.precedence > precedence;
-                // Its last operand would take in the operator after it.
                 const takesInFollower = syntax.operandPrecedence < follower;
                 return isTakenIn && !takesInFollower
                     ? this.#print(operand, follower)
@@ -576,13 +532,9 @@ describe("Parser", () => {
             level.fixity === "infix" ? Object.values(level.operators) : [],
         );
 
-        /** Any syntax tree of numbers and the operators of OPERATOR_LEVELS */
         const { expression: expressions } = fc.letrec<{
             expression: Expression;
         }>((tie) => ({
-            // Numbers come first: deeper nodes tend to them, and failures
-            // shrink to them. With a "medium" depth size, almost half of the
-            // trees nest operations at least 3 levels deep.
             expression: fc.oneof(
                 { depthSize: "medium", withCrossShrink: true },
                 fc.nat({ max: 99 }).map((value) => number(value)),
@@ -604,10 +556,6 @@ describe("Parser", () => {
             ),
         }));
 
-        /**
-         * The levels of OPERATOR_LEVELS in any order, and with any
-         * associativity for the infix ones
-         */
         const anyLevels = fc
             .tuple(
                 ...OPERATOR_LEVELS.map((level): fc.Arbitrary<OperatorLevel> =>
@@ -697,8 +645,6 @@ describe("Parser", () => {
         );
 
         it("is printed with an operation in parentheses if its last operand would take in the operator after it", () => {
-            // Here `-a` binds less tightly than `a * b`, so `1 * -2 * 3` would
-            // be `1 * -(2 * 3)`.
             const printer = new Printer([
                 {
                     fixity: "infix",
@@ -715,8 +661,6 @@ describe("Parser", () => {
             expect(printer.print(expression)).toBe("1 * (-2) * 3");
         });
 
-        // Both run 1,000 trees rather than fast-check's default of 100, since
-        // a third of the trees are just a number. They take milliseconds.
         it("is parsed back from its text", () => {
             fc.assert(
                 fc.property(expressions, (expression) => {

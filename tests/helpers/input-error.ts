@@ -6,15 +6,6 @@ interface MessageAndColumn {
     column: number;
 }
 
-/**
- * Runs `action`, and returns the message and column of the InputError that it
- * throws, and those of its notes, so that a test can compare them all at once.
- * It leaves out `notes` if there are none, so that comparing just a message
- * and a column also checks that the error has no notes.
- *
- * @throws {Error} If `action` throws nothing. Any other error that it throws
- *     is thrown again.
- */
 export function inputErrorOf(
     action: () => unknown,
 ): MessageAndColumn & { notes?: MessageAndColumn[] } {

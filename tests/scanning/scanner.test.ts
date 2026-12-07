@@ -7,7 +7,6 @@ import type { TokenScanner } from "#/scanning/token-scanners/token-scanner.ts";
 import { Source } from "#/source/source.ts";
 import { inputErrorOf } from "#tests/helpers/input-error.ts";
 
-/** Scans `text`, up to and including the end token. */
 function scanAll(text: string): Token[] {
     const scanner = new Scanner(new Source(text));
     const tokens: Token[] = [];
@@ -129,20 +128,15 @@ describe("Scanner", () => {
             ["1.2.3", 'unexpected character "."', 4],
             ["1e3", 'unknown identifier "e3"', 2],
             ["0x10", 'unknown identifier "x10"', 2],
-            // An identifier is read whole, and must be a keyword.
             ["results", 'unknown identifier "results"', 1],
             ["result2", 'unknown identifier "result2"', 1],
             ["1 + Result", 'unknown identifier "Result"', 5],
             ["2 * _x", 'unknown identifier "_x"', 5],
-            // Only ASCII digits are digits: this is an Arabic-Indic digit one.
             ["١", 'unexpected character "١"', 1],
-            // A code point outside the BMP is reported whole.
             ["1 🙂", 'unexpected character "🙂"', 3],
-            // Invisible code points are shown by their value.
             ["1 + 2", "unexpected character U+00A0", 2],
             ["1​", "unexpected character U+200B", 2],
             ["\n", "unexpected character U+000A", 1],
-            // A token scanner's error is at its column in the line.
             ["2 + 5.", 'expected a digit after "."', 6],
         ])("rejects %j: %s at column %i", (text, message, column) => {
             expect(inputErrorOf(() => scanAll(text))).toEqual({

@@ -62,7 +62,6 @@ describe("SymbolScanner", () => {
             token: { kind: "multiply", text: "×", position: { column: 1 } },
             index: 1,
         });
-        // "🙂🙂" is not a symbol, so the longest symbol that matches is "🙂".
         expect(scan("🙂🙂", scanner)).toMatchObject({
             token: { kind: "plus", text: "🙂" },
             index: 1,

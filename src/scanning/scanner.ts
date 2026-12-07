@@ -17,20 +17,11 @@ const TOKEN_SCANNERS: readonly TokenScanner[] = [
     new EndScanner(),
 ];
 
-/**
- * Skips whitespace, then asks its token scanners, in order, to scan the next
- * token. It scans lazily, one token per call to `nextToken`, so that the
- * parser finds errors in the order they appear in the input.
- */
 export class Scanner {
     readonly #cursor: Cursor;
 
     readonly #tokenScanners: readonly TokenScanner[];
 
-    /**
-     * @param tokenScanners The token scanners to try, in order. The first
-     *     token that one of them scans is the next token.
-     */
     constructor(
         source: Source,
         tokenScanners: readonly TokenScanner[] = TOKEN_SCANNERS,
@@ -39,13 +30,6 @@ export class Scanner {
         this.#tokenScanners = tokenScanners;
     }
 
-    /**
-     * Skips whitespace, then scans and returns the next token. At the end of
-     * the source, it returns an end token, every time it is called.
-     *
-     * @throws {InputError} If the next token is invalid. The scanner is not
-     *     meant to be used after that.
-     */
     nextToken(): Token {
         this.#cursor.skipWhile(isWhitespace);
         for (const tokenScanner of this.#tokenScanners) {

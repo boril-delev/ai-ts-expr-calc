@@ -17,18 +17,9 @@ const COMMANDS_BY_NAME: ReadonlyMap<string, CommandInfo> = new Map(
 
 export interface CommandCall {
     readonly command: Command;
-    /** What follows the command's name, which is empty if nothing does. */
     readonly argument: Source;
 }
 
-/**
- * Parses a line that is a command, with any whitespace around it. Returns
- * `undefined` if the line is not a command, because it doesn't start with the
- * prefix.
- *
- * @throws {InputError} If no command has the name after the prefix, or if
- *     something follows the name of a command that takes no argument.
- */
 export function parseCommand(line: Source): CommandCall | undefined {
     const cursor = new Cursor(line);
     cursor.skipWhile(isWhitespace);

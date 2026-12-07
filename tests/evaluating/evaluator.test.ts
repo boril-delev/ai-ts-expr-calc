@@ -24,7 +24,6 @@ describe("Evaluator", () => {
         });
 
         it("evaluates the variables in an operation", () => {
-            // -result * result
             const expression = binary(
                 "multiply",
                 unary("negate", variable("result")),
@@ -51,7 +50,6 @@ describe("Evaluator", () => {
         });
 
         it("reports the first error in the input, in the left operand", () => {
-            // result + result
             const expression = binary(
                 "add",
                 variable("result", 1),
@@ -83,7 +81,6 @@ describe("Evaluator", () => {
     });
 
     it("evaluates the operands of an operator before applying it", () => {
-        // -(1 + 2) * 2 ** 3
         const expression = binary(
             "multiply",
             unary("negate", binary("add", number(1), number(2))),
@@ -104,7 +101,6 @@ describe("Evaluator", () => {
                 },
             },
         });
-        // (1 + 2) * (3 + 4)
         evaluator.evaluate(
             binary(
                 "multiply",

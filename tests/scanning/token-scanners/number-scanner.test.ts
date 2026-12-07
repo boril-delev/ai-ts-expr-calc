@@ -88,7 +88,6 @@ describe("NumberScanner", () => {
     );
 
     it("reads the digits and decimal point that it is given", () => {
-        // With these digits, "b" is 1, "c" is 2 and "d" is 3.
         const scanner = new NumberScanner("abcdefghij", ",");
         expect(scan("bc,d+", scanner)).toEqual({
             token: {

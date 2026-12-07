@@ -19,7 +19,6 @@ describe("Source", () => {
     });
 
     it("counts a combining mark as a code point of its own", () => {
-        // "é" written as "e" and a combining acute accent
         const source = new Source("é");
         expect(source.length).toBe(2);
         expect(source.at(1)).toBe("́");
@@ -70,7 +69,6 @@ describe("Source", () => {
             const source = new Source("1🙂2");
             expect(source.positionAt(0)).toEqual({ column: 1 });
             expect(source.positionAt(1)).toEqual({ column: 2 });
-            // The "2" comes after "🙂", which is two UTF-16 code units.
             expect(source.positionAt(2)).toEqual({ column: 3 });
         });
 

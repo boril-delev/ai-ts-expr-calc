@@ -11,7 +11,6 @@ import { Source } from "#/source/source.ts";
 import { inputErrorOf } from "#tests/helpers/input-error.ts";
 import { toSExpression } from "#tests/helpers/syntax-tree.ts";
 
-/** Numbers, groups, and `*` and `-`, with `*` binding more tightly. */
 const GRAMMAR: Grammar = {
     prefix: new Map<TokenKind, PrefixParselet>([
         ["number", new NumberParselet()],

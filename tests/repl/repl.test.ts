@@ -54,7 +54,6 @@ describe("Repl", () => {
         it.each([
             ["QUIT", 'unknown identifier "QUIT"'],
             ["quit now", 'unknown identifier "quit"'],
-            // Like the calculator, it only skips spaces and tabs.
             ["quit ", 'unknown identifier "quit"'],
         ])("is not %j, which is calculated: %s", async (line, message) => {
             expect(await session(`${line}\n`)).toBe(

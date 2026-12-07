@@ -1,23 +1,6 @@
 // @ts-check
 import { printers } from "prettier/plugins/estree";
 
-/**
- * A Prettier plugin that gives the cases of a `switch` the same indentation as
- * the `switch` itself, which Prettier has no option for:
- *
- * ```js
- * switch (a) {
- * case 0:
- *     // ...
- * default:
- *     // ...
- * }
- * ```
- *
- * It wraps Prettier's own printer for JavaScript and TypeScript, and removes
- * the indentation that it puts around the cases.
- */
-
 const { estree } = printers;
 
 /** @type {import("prettier").Plugin} */
@@ -34,8 +17,6 @@ export default {
                 ) {
                     return doc;
                 }
-                // Prettier prints a switch as
-                // [header, " {", indent([hardline, cases]), hardline, "}"].
                 if (!Array.isArray(doc) || !doc.some(isIndent)) {
                     throw new Error(
                         "prettier-plugin-switch-case.js does not recognize how " +

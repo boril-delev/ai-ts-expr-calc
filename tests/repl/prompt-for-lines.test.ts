@@ -3,10 +3,6 @@ import { describe, expect, it } from "vitest";
 import { promptForLines } from "#/repl/prompt-for-lines.ts";
 import { Output } from "#tests/helpers/output.ts";
 
-/**
- * An output whose reader reads its first `count` writes, then closes it, as
- * `head` does: each write after that fails with `error`.
- */
 class ClosingOutput extends Output {
     #writesLeft: number;
 
@@ -32,23 +28,16 @@ class ClosingOutput extends Output {
     }
 }
 
-/** The error of a write to a pipe that its reader has closed */
 function brokenPipe(): Error {
     return Object.assign(new Error("write EPIPE"), { code: "EPIPE" });
 }
 
-/** An input that never ends, with `text` to read */
 function endlessInput(text: string): PassThrough {
     const input = new PassThrough();
     input.write(text);
     return input;
 }
 
-/**
- * Prompts with "> " for the lines of an input that comes in `chunks`, and
- * returns what was written. Each line is written back in brackets, and "stop"
- * stops.
- */
 async function transcript(...chunks: string[]): Promise<string> {
     const output = new Output();
     await promptForLines(Readable.from(chunks), output, "> ", (line) => {
@@ -116,7 +105,6 @@ describe("promptForLines", () => {
 
     describe("when the output is closed (a broken pipe)", () => {
         it("stops, without an error, even though the input goes on", async () => {
-            // The reader reads the first prompt, and the second one fails.
             const output = new ClosingOutput(1, brokenPipe());
             await promptForLines(
                 endlessInput("1\n"),
@@ -128,7 +116,6 @@ describe("promptForLines", () => {
         });
 
         it("ignores the error once it has stopped, such as for the newline at the end of the input", async () => {
-            // The reader reads both prompts, and the newline fails.
             const output = new ClosingOutput(2, brokenPipe());
             const closed = new Promise((resolve) => {
                 output.on("close", resolve);
@@ -139,8 +126,6 @@ describe("promptForLines", () => {
                 "> ",
                 () => "continue",
             );
-            // The error comes after the write, once promptForLines has
-            // returned. The output closes once the error is handled.
             await closed;
             expect(output.text).toBe("> > ");
         });

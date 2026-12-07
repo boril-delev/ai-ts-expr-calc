@@ -5,12 +5,7 @@ import type { Cursor } from "#/scanning/cursor.ts";
 import type { NumberToken } from "#/scanning/token.ts";
 import type { TokenScanner } from "./token-scanner.ts";
 
-/**
- * Scans a number: one or more digits, optionally followed by a decimal point
- * and one or more digits, such as `3.14`.
- */
 export class NumberScanner implements TokenScanner {
-    /** The ASCII digit with the same value as each digit. */
     readonly #asciiDigits: ReadonlyMap<string, string>;
 
     readonly #decimalPoint: string;
@@ -18,11 +13,6 @@ export class NumberScanner implements TokenScanner {
     readonly #isDigit = (codePoint: string): boolean =>
         this.#asciiDigits.has(codePoint);
 
-    /**
-     * @param digits The ten digits, from 0 to 9, each one code point.
-     * @param decimalPoint The code point between the whole part and the
-     *     fraction.
-     */
     constructor(digits = DIGITS, decimalPoint = DECIMAL_POINT) {
         this.#asciiDigits = new Map(
             Array.from(digits, (digit, value): [string, string] => [
@@ -59,11 +49,6 @@ export class NumberScanner implements TokenScanner {
         return { kind: "number", text, value, position };
     }
 
-    /**
-     * Returns the value of a number's text, rounded to the nearest 64-bit
-     * float. It rewrites the text with ASCII digits and ".", which `Number`
-     * reads as a decimal number (even with leading zeros).
-     */
     #toNumber(text: string): number {
         const ascii = Array.from(text, (codePoint) =>
             codePoint === this.#decimalPoint

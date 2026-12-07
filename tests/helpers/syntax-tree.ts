@@ -9,7 +9,6 @@ export function number(value: number): Expression {
     return { kind: "number", value };
 }
 
-/** @param column The column of the keyword that refers to the variable. */
 export function variable(name: Variable, column = 1): Expression {
     return { kind: "variable", variable: name, position: { column } };
 }
@@ -29,11 +28,6 @@ export function binary(
     return { kind: "binary", operator, left, right };
 }
 
-/**
- * Shows a syntax tree as an S-expression, such as `(add result (negate 2))`,
- * so that a test can compare a whole tree with a short string. It leaves out
- * the positions of variables.
- */
 export function toSExpression(expression: Expression): string {
     switch (expression.kind) {
     case "number":

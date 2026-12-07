@@ -3,10 +3,6 @@ import type { Cursor } from "#/scanning/cursor.ts";
 import type { SymbolToken } from "#/scanning/token.ts";
 import type { TokenScanner } from "./token-scanner.ts";
 
-/**
- * The longest symbol that matches wins, so `**` is one symbol rather than
- * two `*`.
- */
 export class SymbolScanner implements TokenScanner {
     readonly #kinds: ReadonlyMap<string, SymbolKind>;
 
@@ -24,7 +20,6 @@ export class SymbolScanner implements TokenScanner {
     }
 
     scan(cursor: Cursor): SymbolToken | undefined {
-        // Try the longest symbols first.
         for (let length = this.#maxLength; length > 0; length--) {
             const text = cursor.lookahead(length);
             if (text === undefined) {

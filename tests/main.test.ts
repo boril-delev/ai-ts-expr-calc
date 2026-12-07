@@ -3,8 +3,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { INITIAL_MESSAGE } from "#/config/repl.ts";
 
-// It runs in a child process, with Node.js itself rather than Vitest:
-// importing it would start a REPL on the test runner's stdin.
 const MAIN = fileURLToPath(new URL("../src/main.ts", import.meta.url));
 
 function runMain(input: string): {
@@ -38,7 +36,6 @@ describe("main", () => {
 
     it("exits after quit, even if stdin stays open", async () => {
         const child = spawn(process.execPath, [MAIN]);
-        // So that the test fails rather than hangs if the child doesn't exit
         const timeout = setTimeout(() => child.kill(), 3000);
         try {
             const exit = new Promise<number | null>((resolve) => {
@@ -53,7 +50,6 @@ describe("main", () => {
 
     it("ends quietly when whatever reads its stdout closes it", async () => {
         const child = spawn(process.execPath, [MAIN]);
-        // So that the test fails rather than hangs if the child doesn't exit
         const timeout = setTimeout(() => child.kill(), 3000);
         try {
             let stderr = "";
@@ -64,9 +60,6 @@ describe("main", () => {
             const exit = new Promise<number | null>((resolve) => {
                 child.once("close", resolve);
             });
-            // Like `head`, it stops reading after the first output. Then the
-            // REPL can't write the result of the next line, and stdin stays
-            // open, so only the closed stdout can end it.
             child.stdout.once("data", () => {
                 child.stdout.destroy();
                 child.stdin.write("1 + 1\n");
@@ -80,7 +73,6 @@ describe("main", () => {
 
     it("ends quietly if its stdout is closed before it starts", async () => {
         const child = spawn(process.execPath, [MAIN]);
-        // So that the test fails rather than hangs if the child doesn't exit
         const timeout = setTimeout(() => child.kill(), 3000);
         try {
             let stderr = "";

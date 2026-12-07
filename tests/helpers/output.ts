@@ -1,6 +1,5 @@
 import { Writable } from "node:stream";
 
-/** Collects what is written to it as text. */
 export class Output extends Writable {
     text = "";
 

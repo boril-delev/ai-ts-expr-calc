@@ -5,12 +5,6 @@ import { session, wholeSession } from "#tests/helpers/repl.ts";
 
 const README = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 
-/**
- * The README's example sessions: its `text` code blocks that start with the
- * initial message or, if they leave it out, with the prompt, without the
- * newline at their end. Each shows a session as a terminal does, with what the
- * user typed after each prompt.
- */
 const EXAMPLE_SESSIONS = Array.from(
     README.matchAll(/^```text\n(.*?)\n```$/gms),
     (match) => match[1] ?? "",
@@ -18,11 +12,6 @@ const EXAMPLE_SESSIONS = Array.from(
     (block) => block.startsWith(INITIAL_MESSAGE) || block.startsWith(PROMPT),
 );
 
-/**
- * Splits an example session into what the user typed (the rest of each line
- * that starts with the prompt) and what the REPL wrote. Outside a terminal, the
- * REPL doesn't echo what the user types, so what it writes leaves that out.
- */
 function splitSession(example: string): { input: string; output: string } {
     let input = "";
     let output = "";

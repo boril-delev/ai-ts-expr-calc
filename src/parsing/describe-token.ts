@@ -14,22 +14,10 @@ const KEYWORD_KINDS: ReadonlySet<TokenKind> = new Set<TokenKind>(
     Object.values(KEYWORDS),
 );
 
-/**
- * Describes a token for an error message: its text in quotes, such as `"*"` or
- * `"3.14"`, or "the end of the input" for the end token.
- */
 export function describeToken(token: Token): string {
     return token.kind === "end" ? END_OF_INPUT : `"${token.text}"`;
 }
 
-/**
- * Describes a kind of token for an error message: the text of the symbol or
- * keyword that makes it, in quotes, such as `")"` for `"close-paren"`, or
- * "a number" or "the end of the input".
- *
- * @throws {Error} If `kind` is a symbol's or a keyword's kind, but no symbol or
- *     keyword makes it.
- */
 export function describeTokenKind(
     kind: TokenKind,
     symbols: Readonly<Record<string, SymbolKind>> = SYMBOLS,

@@ -1,20 +1,13 @@
 {
-    // Type-checks the source, tests and config files (`npm run typecheck`).
-    // Nothing is compiled: Node.js runs the `.ts` files directly.
     "compilerOptions": {
         "target": "es2025",
         "lib": ["es2025"],
         "types": ["node"],
 
-        // Native ES modules, resolved the way Node.js resolves them. Imports use
-        // the `.ts` extension, and the `#/` alias for `src/` and the `#tests/`
-        // alias for `tests/` are defined by `imports` in package.json.
         "module": "nodenext",
         "allowImportingTsExtensions": true,
         "verbatimModuleSyntax": true,
         "isolatedModules": true,
-        // Only syntax that Node.js can strip when running `.ts` files directly
-        // (no enums, namespaces or parameter properties).
         "erasableSyntaxOnly": true,
 
         "strict": true,

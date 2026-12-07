@@ -92,7 +92,6 @@ describe("keywordsOf", () => {
     });
 });
 
-/** Code points that can start an identifier, so they can also follow its start. */
 const START_CASES: [string, string][] = [
     ["r", "a lowercase letter"],
     ["R", "an uppercase letter"],
@@ -102,20 +101,17 @@ const START_CASES: [string, string][] = [
     ["_", "an underscore"],
 ];
 
-/** The digits of numbers, which can be in an identifier, but not first. */
 const DIGIT_CASES = Array.from(DIGITS, (digit): [string, string] => [
     digit,
     "a digit",
 ]);
 
-/** Code points that can't be anywhere in an identifier. */
 const OTHER_CASES: [string, string][] = [
     ["+", "a symbol"],
     [".", "the decimal point"],
     [" ", "a space"],
     ["́", "a combining mark"],
     ["🙂", "an emoji"],
-    // Only ASCII digits are digits: this is an Arabic-Indic digit one.
     ["١", "a digit of another script"],
 ];
 
@@ -157,7 +153,6 @@ describe("isWhitespace", () => {
         ["1", "a digit"],
         ["+", "a symbol"],
         ["\n", "a line feed"],
-        // Whitespace in Unicode, but not in the syntax
         [" ", "a no-break space"],
         ["　", "an ideographic space"],
     ])("is false for %j (%s)", (codePoint) => {

@@ -10,10 +10,6 @@ import type { TokenKind } from "#/scanning/token.ts";
 import { Source } from "#/source/source.ts";
 import { toSExpression } from "#tests/helpers/syntax-tree.ts";
 
-/**
- * Numbers, and `+` and `-` as prefix operators of precedence 2. As infix
- * operators, `*` binds more tightly, `-` as tightly and `+` less tightly.
- */
 const GRAMMAR: Grammar = {
     prefix: new Map<TokenKind, PrefixParselet>([
         ["number", new NumberParselet()],

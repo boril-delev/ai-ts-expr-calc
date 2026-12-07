@@ -21,9 +21,6 @@ export class InfixOperatorParselet implements InfixParselet {
     ) {
         this.#operator = operator;
         this.precedence = precedence;
-        // The right operand takes in the operators with a higher precedence
-        // than the one it is parsed at. One less also takes in the operators
-        // of this precedence, so that a chain of them groups from the right.
         this.#rightPrecedence =
             associativity === "left" ? precedence : precedence - 1;
     }

@@ -22,12 +22,9 @@ describe("parseCommand", () => {
         [" \t:foo", ":foo", 3],
         [":QUIT", ":QUIT", 1],
         [":quitnow", ":quitnow", 1],
-        // It must not find the properties that every object has.
         [":constructor", ":constructor", 1],
-        // Only letters are part of the name.
         [":foo1", ":foo", 1],
         [":été", ":été", 1],
-        // It has no name.
         [":", ":", 1],
         [": quit", ":", 1],
         ["::quit", ":", 1],
@@ -44,7 +41,6 @@ describe("parseCommand", () => {
     it.each([
         [":quit now", 7],
         [" :quit \t now", 10],
-        // Whitespace before the argument is optional.
         [":quit1", 6],
         [":quit:", 6],
         // Like the calculator, it only skips spaces and tabs.
@@ -62,10 +58,8 @@ describe("parseCommand", () => {
     it.each([
         [":tree 1 + 2", "1 + 2", 7],
         [" :tree\t 1 + 2 ", "1 + 2 ", 9],
-        // Whitespace before the argument is optional.
         [":tree(1)", "(1)", 6],
         [":tree", "", 6],
-        // The parser rejects it.
         [":tree\u00a01", "\u00a01", 6],
     ])(
         "parses the argument of %j as %j, at column %i",

@@ -19,15 +19,8 @@ type Symbols = Readonly<Record<string, SymbolKind>>;
 
 type Keywords = Readonly<Record<string, KeywordKind>>;
 
-/** What to type, and what it means */
 type Row = readonly [usage: string, meaning: string];
 
-/**
- * Formats the help: a list of the commands, one of the operators, with a line
- * for each level of precedence, from the lowest to the highest, and one of the
- * variables. Parentheses come after the levels, as they bind more tightly than
- * any of them.
- */
 export function formatHelp(
     commands: Readonly<Record<string, CommandInfo>> = COMMANDS,
     levels: readonly OperatorLevel[] = OPERATOR_LEVELS,
@@ -72,7 +65,6 @@ function parenthesesRow(symbols: Symbols): Row {
 
 function levelRow(level: OperatorLevel, symbols: Symbols): Row {
     const usages: string[] = [];
-    // Several symbols can be the same operator, which is named once.
     const names = new Set<string>();
     for (const [symbol, kind] of Object.entries(symbols)) {
         const operator = level.operators[kind];
@@ -90,11 +82,9 @@ function variableRow(
     { keyword, description }: VariableInfo,
     keywords: Keywords,
 ): Row {
-    // Several keywords can refer to the same variable.
     return [keywordsOf(keyword, keywords).join(", "), description];
 }
 
-/** Returns a line for each row, indented, with the meanings lined up. */
 function formatTable(rows: readonly Row[]): string[] {
     const width = Math.max(0, ...rows.map(([usage]) => usage.length));
     return rows.map(

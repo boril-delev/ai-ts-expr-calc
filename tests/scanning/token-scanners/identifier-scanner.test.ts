@@ -51,21 +51,16 @@ describe("IdentifierScanner", () => {
     );
 
     it.each([
-        // The whole identifier, not just its start
         ["results", "results"],
         ["resultx + 1", "resultx"],
-        // Digits and underscores are part of it, and an underscore can start it.
         ["result2", "result2"],
         ["result_1 + 1", "result_1"],
         ["_result", "_result"],
         ["_", "_"],
-        // Case matters.
         ["Result", "Result"],
         ["RESULT", "RESULT"],
         ["foo", "foo"],
-        // A combining mark can't be in an identifier, so it ends it.
         ["résult", "re"],
-        // Not the inherited keys of an object
         ["constructor", "constructor"],
         ["toString", "toString"],
     ])(
@@ -96,7 +91,6 @@ describe("IdentifierScanner", () => {
             token: { kind: "result", text: "ans" },
             index: 3,
         });
-        // A code point outside the BMP is reported whole.
         expect(inputErrorOf(() => scan("𝐱", scanner))).toEqual({
             message: 'unknown identifier "𝐱"',
             column: 1,

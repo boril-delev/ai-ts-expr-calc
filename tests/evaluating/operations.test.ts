@@ -28,7 +28,6 @@ describe("OPERATIONS", () => {
     describe("binary", () => {
         it.each([
             [1, 2, 3],
-            // 0.1 and 0.2 are not exact as 64-bit floats.
             [0.1, 0.2, 0.30000000000000004],
             [-0, -0, -0],
             [-0, 0, 0],
@@ -75,9 +74,7 @@ describe("OPERATIONS", () => {
             [-2, 3, -8],
             [0, 0, 1],
             [2, 1024, Infinity],
-            // A negative number to a power that is not an integer
             [-8, 1 / 3, NaN],
-            // JavaScript's `**`, unlike C's `pow`, which gives 1
             [1, Infinity, NaN],
         ])("power(%s, %s) is %s", (left, right, result) => {
             expect(binary.power(left, right)).toBe(result);

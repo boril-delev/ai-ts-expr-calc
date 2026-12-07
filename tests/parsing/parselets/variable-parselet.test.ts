@@ -5,7 +5,6 @@ import { Scanner } from "#/scanning/scanner.ts";
 import type { Token } from "#/scanning/token.ts";
 import { Source } from "#/source/source.ts";
 
-/** A parser for the parselet to call back, which it never does. */
 const parser = new Parser(new Scanner(new Source("")));
 
 describe("VariableParselet", () => {

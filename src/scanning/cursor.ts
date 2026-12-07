@@ -1,10 +1,6 @@
 import type { Position } from "#/source/position.ts";
 import { Source } from "#/source/source.ts";
 
-/**
- * The scanners' place in a source. They move it forward, one or more code
- * points at a time, as they consume the source. It never moves back.
- */
 export class Cursor {
     readonly #source: Source;
 
@@ -35,10 +31,6 @@ export class Cursor {
         return codePoint !== undefined && predicate(codePoint);
     }
 
-    /**
-     * Returns the text of the next `count` code points without consuming
-     * them, or `undefined` if fewer are left.
-     */
     lookahead(count: number): string | undefined {
         const end = this.#index + count;
         return end <= this.#source.length
@@ -46,10 +38,6 @@ export class Cursor {
             : undefined;
     }
 
-    /**
-     * @throws {RangeError} Unless `count` is an integer from 0 to the number
-     *     of code points left.
-     */
     advance(count = 1): void {
         const end = this.#index + count;
         if (
@@ -74,10 +62,6 @@ export class Cursor {
         return this.#source.slice(start, this.#index);
     }
 
-    /**
-     * Returns what is left of the source as a source of its own, without
-     * consuming it. Its code points keep their positions in the line.
-     */
     rest(): Source {
         return new Source(
             this.#source.slice(this.#index, this.#source.length),
