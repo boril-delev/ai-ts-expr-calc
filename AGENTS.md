@@ -31,37 +31,47 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
 
 ## Conventions
 
+- The code uses ES modules, and imports include the `.ts` extension. Import
+  from parent folders through the `#/` alias for `src/` (or the `#tests/` alias
+  for `tests/`), for example `import { foo } from "#/foo.ts";`, not with
+  `../`. Relative imports (`./`) are for the same folder and below. The linter
+  enforces this.
+- Only erasable TypeScript syntax is allowed (no `enum`, `namespace` or
+  parameter properties), because Node.js runs `src/` directly by stripping the
+  types. There is no build step.
+- `src/main.ts` is the entry point.
+
+## Formatting
+
 - A tab is 4 spaces. Prettier does all formatting. The cases of a `switch`
   have the same indentation as the `switch`, which Prettier has no option for,
   so a local plugin does it (`prettier-plugin-switch-case.js`).
+- Imports are grouped, in this order: `node:` built-ins, packages, `#/` and
+  `#tests/` imports, then relative imports, with no blank lines between them.
+  Within a group, they are sorted by path, and the names in braces are sorted
+  too, ignoring case. The linter enforces this: `npm run lint` sorts them, and
+  `npm run check` fails if they aren't sorted.
+
+## Code Quality
+
 - TypeScript runs in strict mode with extra checks (see `tsconfig.json`), and
   ESLint uses typescript-eslint's strict, type-checked rules. Do not disable a
   check without asking.
 - Write `while (true)` rather than `for (;;)` for a loop that ends only with a
   `break` or `return`. The linter enforces this.
 - Avoid commenting unless absolutely necessary.
-- The code uses ES modules, and imports include the `.ts` extension. Import
-  from parent folders through the `#/` alias for `src/` (or the `#tests/` alias
-  for `tests/`), for example `import { foo } from "#/foo.ts";`, not with
-  `../`. Relative imports (`./`) are for the same folder and below. The linter
-  enforces this.
-- Imports are grouped, in this order: `node:` built-ins, packages, `#/` and
-  `#tests/` imports, then relative imports, with no blank lines between them.
-  Within a group, they are sorted by path, and the names in braces are sorted
-  too, ignoring case. The linter enforces this: `npm run lint` sorts them, and
-  `npm run check` fails if they aren't sorted.
-- Only erasable TypeScript syntax is allowed (no `enum`, `namespace` or
-  parameter properties), because Node.js runs `src/` directly by stripping the
-  types. There is no build step.
-- Tests use Vitest and live in `tests/`, in the same folders as the code they
-  test: `src/foo/bar.ts` is tested by `tests/foo/bar.test.ts`. They import the
-  code through the `#/` alias. Import `describe`, `it`, `expect`, etc. from
-  `vitest`. Property-based tests, which check that something holds for many
-  generated inputs, use fast-check (`import fc from "fast-check"`). A helper
-  that more than one test file needs goes in `tests/helpers/` rather than being
-  copied, and the tests import it through the `#tests/` alias, such as
-  `#tests/helpers/input-error.ts`.
-- `src/main.ts` is the entry point.
+
+## Tests
+
+- Tests use Vitest. Import `describe`, `it`, `expect`, etc. from `vitest`.
+- Tests live in `tests/`, in the same folders as the code they test:
+  `src/foo/bar.ts` is tested by `tests/foo/bar.test.ts`. They import the code
+  through the `#/` alias.
+- Property-based tests, which check that something holds for many generated
+  inputs, use fast-check (`import fc from "fast-check"`).
+- A helper that more than one test file needs goes in `tests/helpers/` rather
+  than being copied, and the tests import it through the `#tests/` alias, such
+  as `#tests/helpers/input-error.ts`.
 
 ## Behavior
 
