@@ -1,17 +1,10 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 import { beforeAll, describe, expect, it } from "vitest";
-
-const pluginUrl = pathToFileURL(
-    path.join(import.meta.dirname, "..", "eslint-plugin-local.ts"),
-).href;
-const { default: local } = (await import(pluginUrl)) as {
-    default: ESLint.Plugin;
-};
+import local from "./eslint-plugin-local.ts";
 
 const FILES: Readonly<Record<string, string>> = {
     "importer.ts": `
@@ -105,7 +98,7 @@ beforeAll(async () => {
                         tsconfigRootDir: dir,
                     },
                 },
-                plugins: { local },
+                plugins: { local: local as unknown as ESLint.Plugin },
                 rules: { "local/no-unused-exports": "error" },
             },
         });

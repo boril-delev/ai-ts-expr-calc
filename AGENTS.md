@@ -45,7 +45,7 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
 
 - A tab is 4 spaces. Prettier does all formatting. The cases of a `switch`
   have the same indentation as the `switch`, which Prettier has no option for,
-  so a local plugin does it (`prettier-plugin-switch-case.js`).
+  so a local plugin does it (`plugins/prettier-plugin-switch-case.js`).
 - Imports are grouped, in this order: `node:` built-ins, packages, `#/` and
   `#tests/` imports, then relative imports, with no blank lines between them.
   Within a group, they are sorted by path, and the names in braces are sorted
@@ -61,7 +61,7 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
   `break` or `return`. The linter enforces this.
 - Export only what another module of `src/` or `tests/` imports. The linter
   enforces this, with the `no-unused-exports` rule of a local plugin
-  (`eslint-plugin-local.ts`).
+  (`plugins/eslint-plugin-local.ts`).
 - Avoid commenting unless absolutely necessary.
 
 ## Tests
@@ -69,7 +69,8 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
 - Tests use Vitest. Import `describe`, `it`, `expect`, etc. from `vitest`.
 - Tests live in `tests/`, in the same folders as the code they test:
   `src/foo/bar.ts` is tested by `tests/foo/bar.test.ts`. They import the code
-  through the `#/` alias.
+  through the `#/` alias. The exception is the plugins, whose tests live next
+  to them in `plugins/`, such as `plugins/eslint-plugin-local.test.ts`.
 - Property-based tests, which check that something holds for many generated
   inputs, use fast-check (`import fc from "fast-check"`).
 - A helper that more than one test file needs goes in `tests/helpers/` rather

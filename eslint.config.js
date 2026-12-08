@@ -4,7 +4,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import prettier from "eslint-config-prettier/flat";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import tseslint from "typescript-eslint";
-import local from "./eslint-plugin-local.ts";
+import local from "./plugins/eslint-plugin-local.ts";
 
 export default defineConfig(
     globalIgnores(["coverage/"]),

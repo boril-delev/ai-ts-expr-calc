@@ -20,5 +20,5 @@
         "skipLibCheck": true,
         "noEmit": true
     },
-    "include": ["src", "tests", "*.config.ts", "eslint-plugin-local.ts"]
+    "include": ["src", "tests", "*.config.ts", "plugins"]
 }
