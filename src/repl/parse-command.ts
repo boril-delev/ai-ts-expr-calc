@@ -15,7 +15,7 @@ const COMMANDS_BY_NAME: ReadonlyMap<string, CommandInfo> = new Map(
     Object.entries(COMMANDS),
 );
 
-export interface CommandCall {
+interface CommandCall {
     readonly command: Command;
     readonly argument: Source;
 }

@@ -2,7 +2,7 @@ import { InputError } from "#/errors/input-error.ts";
 import type { Expression, Variable } from "#/syntax-tree/expression.ts";
 import { OPERATIONS, type Operations } from "./operations.ts";
 
-export type Variables = ReadonlyMap<Variable, number>;
+type Variables = ReadonlyMap<Variable, number>;
 
 const NO_VARIABLES: Variables = new Map();
 

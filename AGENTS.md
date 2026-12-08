@@ -59,6 +59,9 @@ Repeat that until the user is satisfied. After that, commit. Do not push.
   check without asking.
 - Write `while (true)` rather than `for (;;)` for a loop that ends only with a
   `break` or `return`. The linter enforces this.
+- Export only what another module of `src/` or `tests/` imports. The linter
+  enforces this, with the `no-unused-exports` rule of a local plugin
+  (`eslint-plugin-local.ts`).
 - Avoid commenting unless absolutely necessary.
 
 ## Tests

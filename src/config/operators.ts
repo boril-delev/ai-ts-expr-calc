@@ -6,18 +6,18 @@ import type { SymbolKind } from "./syntax.ts";
 
 export type OperatorLevel = PrefixOperatorLevel | InfixOperatorLevel;
 
-export interface PrefixOperatorLevel {
+interface PrefixOperatorLevel {
     readonly fixity: "prefix";
     readonly operators: OperatorsByKind<UnaryOperator>;
 }
 
-export interface InfixOperatorLevel {
+interface InfixOperatorLevel {
     readonly fixity: "infix";
     readonly associativity: Associativity;
     readonly operators: OperatorsByKind<BinaryOperator>;
 }
 
-export type OperatorsByKind<Operator> = Readonly<
+type OperatorsByKind<Operator> = Readonly<
     Partial<Record<SymbolKind, Operator>>
 >;
 

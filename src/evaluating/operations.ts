@@ -8,9 +8,9 @@ export interface Operations {
     readonly binary: Readonly<Record<BinaryOperator, BinaryOperation>>;
 }
 
-export type UnaryOperation = (operand: number) => number;
+type UnaryOperation = (operand: number) => number;
 
-export type BinaryOperation = (left: number, right: number) => number;
+type BinaryOperation = (left: number, right: number) => number;
 
 export const OPERATIONS: Operations = {
     unary: {

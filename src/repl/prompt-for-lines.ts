@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline";
 
-export type LineHandler = (line: string) => LineOutcome;
+type LineHandler = (line: string) => LineOutcome;
 
 export type LineOutcome = "continue" | "stop";
 

@@ -4,6 +4,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import prettier from "eslint-config-prettier/flat";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import tseslint from "typescript-eslint";
+import local from "./eslint-plugin-local.ts";
 
 export default defineConfig(
     globalIgnores(["coverage/"]),
@@ -55,6 +56,11 @@ export default defineConfig(
                 { allowConstantLoopConditions: "only-allowed-literals" },
             ],
         },
+    },
+    {
+        files: ["src/**/*.ts", "tests/**/*.ts"],
+        plugins: { local },
+        rules: { "local/no-unused-exports": "error" },
     },
     {
         files: ["**/*.js"],
