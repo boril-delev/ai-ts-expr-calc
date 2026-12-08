@@ -87,6 +87,50 @@ describe("NumberScanner", () => {
         },
     );
 
+    it.each([
+        ["1a", 2],
+        ["12ab", 3],
+        ["3.14x", 5],
+        ["1_000", 2],
+        ["2result", 2],
+        ["1e3", 2],
+        ["0x10", 2],
+        ["7é", 2],
+        ["7𝐱", 2],
+    ])(
+        "rejects %j, which has identifier code points right after the number",
+        (text, column) => {
+            expect(inputErrorOf(() => scan(text))).toEqual({
+                message: "unexpected trailing characters after number",
+                column,
+            });
+        },
+    );
+
+    it("skips all the identifier code points after the number", () => {
+        const cursor = new Cursor(new Source("12ab3_𝐱+4"));
+        expect(() => new NumberScanner().scan(cursor)).toThrow(
+            "unexpected trailing characters after number",
+        );
+        expect(cursor.index).toBe(7);
+    });
+
+    it("reads the identifier code points that it is given", () => {
+        const scanner = new NumberScanner(
+            undefined,
+            undefined,
+            (codePoint) => codePoint === "#",
+        );
+        expect(scan("1a", scanner)).toMatchObject({
+            token: { text: "1" },
+            index: 1,
+        });
+        expect(inputErrorOf(() => scan("1#", scanner))).toEqual({
+            message: "unexpected trailing characters after number",
+            column: 2,
+        });
+    });
+
     it("reads the digits and decimal point that it is given", () => {
         const scanner = new NumberScanner("abcdefghij", ",");
         expect(scan("bc,d+", scanner)).toEqual({

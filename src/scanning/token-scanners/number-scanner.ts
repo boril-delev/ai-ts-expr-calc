@@ -1,4 +1,4 @@
-import { DECIMAL_POINT, DIGITS } from "#/config/syntax.ts";
+import { DECIMAL_POINT, DIGITS, isIdentifierPart } from "#/config/syntax.ts";
 import { describeCodePoint } from "#/errors/describe-code-point.ts";
 import { InputError } from "#/errors/input-error.ts";
 import type { Cursor } from "#/scanning/cursor.ts";
@@ -10,10 +10,16 @@ export class NumberScanner implements TokenScanner {
 
     readonly #decimalPoint: string;
 
+    readonly #isPartOfIdentifier: (codePoint: string) => boolean;
+
     readonly #isDigit = (codePoint: string): boolean =>
         this.#asciiDigits.has(codePoint);
 
-    constructor(digits = DIGITS, decimalPoint = DECIMAL_POINT) {
+    constructor(
+        digits = DIGITS,
+        decimalPoint = DECIMAL_POINT,
+        isPartOfIdentifier = isIdentifierPart,
+    ) {
         this.#asciiDigits = new Map(
             Array.from(digits, (digit, value): [string, string] => [
                 digit,
@@ -21,6 +27,7 @@ export class NumberScanner implements TokenScanner {
             ]),
         );
         this.#decimalPoint = decimalPoint;
+        this.#isPartOfIdentifier = isPartOfIdentifier;
     }
 
     scan(cursor: Cursor): NumberToken | undefined {
@@ -40,6 +47,14 @@ export class NumberScanner implements TokenScanner {
                 );
             }
             cursor.skipWhile(this.#isDigit);
+        }
+        if (cursor.nextIs(this.#isPartOfIdentifier)) {
+            const trailingPosition = cursor.position;
+            cursor.skipWhile(this.#isPartOfIdentifier);
+            throw new InputError(
+                "unexpected trailing characters after number",
+                trailingPosition,
+            );
         }
         const text = cursor.textFrom(start);
         const value = this.#toNumber(text);

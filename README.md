@@ -142,6 +142,11 @@ one or more digits. For example, `7`, `3.14` and `00.0100` are numbers, but
 - No numbers larger than the largest 64-bit floating-point number (about
   1.8 × 10³⁰⁸)
 
+A number can't be followed right away by a letter, a digit or an underscore,
+which is what an [identifier](#variables) is made of. `1a`, `2result` and `1e3`
+are errors at the first such character, such as
+`col 2: error: unexpected trailing characters after number` for `1a`.
+
 A number is rounded to the nearest 64-bit floating-point number, so `0.1` is
 not exact, and a number too small for one becomes `0`.
 

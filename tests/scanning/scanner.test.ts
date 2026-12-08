@@ -68,7 +68,11 @@ describe("Scanner", () => {
     });
 
     it("scans a number, not an identifier, at a digit", () => {
-        expect(kinds("2result")).toEqual(["number", "result", "end"]);
+        expect(kinds("2 result")).toEqual(["number", "result", "end"]);
+        expect(inputErrorOf(() => scanAll("2result"))).toEqual({
+            message: "unexpected trailing characters after number",
+            column: 2,
+        });
     });
 
     describe("whitespace", () => {
@@ -126,8 +130,9 @@ describe("Scanner", () => {
             ["1 $ 2", 'unexpected character "$"', 3],
             [".5", 'unexpected character "."', 1],
             ["1.2.3", 'unexpected character "."', 4],
-            ["1e3", 'unknown identifier "e3"', 2],
-            ["0x10", 'unknown identifier "x10"', 2],
+            ["1e3", "unexpected trailing characters after number", 2],
+            ["0x10", "unexpected trailing characters after number", 2],
+            ["2 * 1.5_0 $", "unexpected trailing characters after number", 8],
             ["results", 'unknown identifier "results"', 1],
             ["result2", 'unknown identifier "result2"', 1],
             ["1 + Result", 'unknown identifier "Result"', 5],

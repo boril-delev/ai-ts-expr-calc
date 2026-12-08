@@ -180,7 +180,11 @@ of token:
 - `NumberScanner` scans digits, then optionally a decimal point and more
   digits. It also works out the number's value with `Number`, after rewriting
   the number with ASCII digits and `.`, and rejects a number too large for a
-  64-bit float.
+  64-bit float. A number can't run into an identifier: if a code point that
+  `isIdentifierPart` accepts follows the number, such as the `a` of `1a`, the
+  scanner skips all such code points and rejects them as trailing characters,
+  at the first of them. So `1e3` and `2result` are errors, rather than a number
+  followed by an identifier.
 - `IdentifierScanner` scans an identifier, which it reads whole, so `results`
   and `result2` are each one identifier, rather than `result` and `s` or `2`.
   It looks the identifier up in
